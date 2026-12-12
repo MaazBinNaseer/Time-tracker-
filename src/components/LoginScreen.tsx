@@ -34,7 +34,7 @@ export function LoginScreen({ signupOpen, onDone }: { signupOpen: false | "first
       <div className="w-full max-w-sm">
       <form className="card w-full p-6" onSubmit={submit}>
         <div className="mb-5 flex items-center gap-2.5">
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white">
+          <span className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-accent to-accent-strong text-white">
             <Clock size={18} strokeWidth={2.5} />
           </span>
           <span className="text-lg font-semibold tracking-tight">Tempo</span>
@@ -140,7 +140,7 @@ export function FolderReconnect({ name, reconnect, onDone }: { name: string; rec
     <div className="grid min-h-screen place-items-center p-4">
       <div className="card w-full max-w-sm p-6">
         <div className="mb-5 flex items-center gap-2.5">
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white">
+          <span className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-accent to-accent-strong text-white">
             <Clock size={18} strokeWidth={2.5} />
           </span>
           <span className="text-lg font-semibold tracking-tight">Tempo</span>

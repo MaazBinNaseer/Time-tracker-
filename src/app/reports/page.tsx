@@ -240,7 +240,7 @@ export default function ReportsPage() {
               Prepared by
               <input value={prefs.name} onChange={(e) => change({ name: e.target.value })} placeholder="Your name" aria-label="Prepared by"
                 size={Math.max(prefs.name.length, 9)}
-                className="rounded border border-dashed border-[#c9c3d9] bg-transparent px-1 text-right font-semibold text-[#1c1a24] outline-none hover:border-[#6d28d9] focus:border-solid focus:border-[#6d28d9] print:hidden" />
+                className="rounded border border-dashed border-[#c9c3d9] bg-transparent px-1 text-right font-semibold text-[#1c1a24] outline-none hover:border-accent-paper focus:border-solid focus:border-accent-paper print:hidden" />
               <span className="hidden font-semibold text-[#1c1a24] print:inline">{prefs.name}</span>
             </label>
             <div>Generated {shortDate(now)}</div>
@@ -311,7 +311,7 @@ export default function ReportsPage() {
                         {longDate(parseDayKey(d.day))}
                         {(() => {
                           const off = dayKind(parseDayKey(d.day), data.settings);
-                          return off.kind === "work" ? null : <span className="ml-2 text-xs font-medium text-[#6d28d9]">{off.kind === "holiday" ? `Holiday: ${off.name}` : "Day off"}</span>;
+                          return off.kind === "work" ? null : <span className="ml-2 text-xs font-medium text-accent-paper">{off.kind === "holiday" ? `Holiday: ${off.name}` : "Day off"}</span>;
                         })()}
                       </span>
                       <span className="tabular whitespace-nowrap text-[15px] font-bold">{hours(d.ms)}</span>

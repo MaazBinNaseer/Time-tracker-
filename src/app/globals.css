@@ -7,12 +7,17 @@
   --border: #e6e3ef;
   --text: #1c1a24;
   --muted: #6b6780;
-  --accent: #7c3aed;
-  --accent-strong: #6d28d9;
-  --accent-soft: #ede9fe;
+  /* The accent colour. Settings → Appearance can change it; it's then set on <html> as an
+     inline --brand, and every shade below is mixed from it, in light and dark mode alike. */
+  --brand: #7c3aed;
+  --accent: var(--brand);
+  --accent-strong: color-mix(in srgb, var(--brand) 86%, black);
+  --accent-soft: color-mix(in srgb, var(--brand) 14%, white);
+  /* For the printed report, which is always light. */
+  --accent-paper: color-mix(in srgb, var(--brand) 86%, black);
   --danger: #dc2626;
-  --sidebar: #1e1530;
-  --sidebar-text: #cfc7e6;
+  --sidebar: color-mix(in srgb, var(--brand) 17%, #0c0b12);
+  --sidebar-text: color-mix(in srgb, var(--brand) 18%, #d6d4de);
   color-scheme: light;
 }
 
@@ -26,12 +31,12 @@
     --border: #2c2738;
     --text: #ece9f5;
     --muted: #9a94ad;
-    --accent: #a78bfa;
-    --accent-strong: #c4b5fd;
-    --accent-soft: #2a2140;
+    --accent: color-mix(in srgb, var(--brand) 62%, white);
+    --accent-strong: color-mix(in srgb, var(--brand) 42%, white);
+    --accent-soft: color-mix(in srgb, var(--brand) 22%, #17141f);
     --danger: #f87171;
-    --sidebar: #120e1b;
-    --sidebar-text: #b9b0d2;
+    --sidebar: color-mix(in srgb, var(--brand) 9%, #0c0b10);
+    --sidebar-text: color-mix(in srgb, var(--brand) 16%, #c2c0cc);
     color-scheme: dark;
   }
 }
@@ -43,12 +48,12 @@
   --border: #2c2738;
   --text: #ece9f5;
   --muted: #9a94ad;
-  --accent: #a78bfa;
-  --accent-strong: #c4b5fd;
-  --accent-soft: #2a2140;
+  --accent: color-mix(in srgb, var(--brand) 62%, white);
+  --accent-strong: color-mix(in srgb, var(--brand) 42%, white);
+  --accent-soft: color-mix(in srgb, var(--brand) 22%, #17141f);
   --danger: #f87171;
-  --sidebar: #120e1b;
-  --sidebar-text: #b9b0d2;
+  --sidebar: color-mix(in srgb, var(--brand) 9%, #0c0b10);
+  --sidebar-text: color-mix(in srgb, var(--brand) 16%, #c2c0cc);
   color-scheme: dark;
 }
 
@@ -74,6 +79,7 @@
   --color-accent: var(--accent);
   --color-accent-strong: var(--accent-strong);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-paper: var(--accent-paper);
   --color-danger: var(--danger);
   --color-sidebar: var(--sidebar);
   --color-sidebar-text: var(--sidebar-text);

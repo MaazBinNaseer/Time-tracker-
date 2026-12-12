@@ -93,7 +93,7 @@ export function TimerBar() {
           onClick={toggle}
           aria-label={running ? "Stop timer" : "Start timer"}
           className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-white shadow-lg transition active:scale-95 ${
-            running ? "bg-rose-500 shadow-rose-500/30 hover:bg-rose-600" : "bg-accent shadow-violet-500/30 hover:bg-accent-strong"
+            running ? "bg-rose-500 shadow-rose-500/30 hover:bg-rose-600" : "bg-accent shadow-accent/30 hover:bg-accent-strong"
           }`}
         >
           {running ? <Square size={16} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}

@@ -3,7 +3,7 @@
 import { toSummary } from "@/lib/richtext";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Cloud, Download, FileInput, FileSpreadsheet, FolderOpen, HardDrive, KeyRound, LogOut, Plus, RotateCcw, Monitor, Sparkles, Trash2, Upload, UserPlus, Users } from "lucide-react";
+import { Check, Cloud, Download, FileInput, FileSpreadsheet, FolderOpen, HardDrive, KeyRound, LogOut, Plus, RotateCcw, Monitor, Sparkles, Trash2, Upload, UserPlus, Users } from "lucide-react";
 import { useStore } from "@/components/StoreProvider";
 import { demoData } from "@/lib/demo";
 import { addUser, changePassword, listUsers, removeUser, resetUserPassword, setUserRole, type SessionUser } from "@/lib/storage";
@@ -11,7 +11,7 @@ import { chooseFolder, folderSupported, leaveFolderMode } from "@/lib/storage/fo
 import { formatHours, rollupByDay } from "@/lib/time";
 import { DEFAULT_WORK_TYPES, emptyData, entryTypeId, PROJECT_COLORS, workTypesOf, type AppData, type WorkType } from "@/lib/types";
 import { uid } from "@/components/StoreProvider";
-import { getTheme, setTheme, type Theme } from "@/lib/theme";
+import { ACCENTS, getAccent, setAccent, getTheme, setTheme, type Theme } from "@/lib/theme";
 import { DEFAULT_HOURS_PER_DAY, DEFAULT_SKIP_FEDERAL, DEFAULT_WORK_DAYS, federalHolidays } from "@/lib/workdays";
 
 function download(name: string, content: string, type: string) {
@@ -427,8 +427,12 @@ function WorkTypesSection() {
 /** Light, dark, or follow the computer. Saved in this browser only. */
 function AppearanceSection() {
   const [theme, setLocal] = useState<Theme>("system");
+  const [accent, setAccentLocal] = useState("");
   useEffect(() => {
-    const sync = () => setLocal(getTheme());
+    const sync = () => {
+      setLocal(getTheme());
+      setAccentLocal(getAccent());
+    };
     sync();
     window.addEventListener("tempo:theme", sync);
     return () => window.removeEventListener("tempo:theme", sync);
@@ -448,6 +452,26 @@ function AppearanceSection() {
             {label}
           </button>
         ))}
+      </div>
+
+      <div className="mt-5 text-sm font-medium">Accent color</div>
+      <p className="text-xs text-muted">Buttons, highlights and the sidebar. Project colors don&apos;t change.</p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {ACCENTS.map((a) => {
+          const on = accent === a.color;
+          return (
+            <button key={a.color} onClick={() => setAccent(a.color)} title={a.name} aria-label={`${a.name} accent`} aria-pressed={on}
+              className={`grid h-9 w-9 place-items-center rounded-full ring-offset-2 ring-offset-surface transition ${on ? "ring-2 ring-text" : "hover:scale-110"}`}
+              style={{ background: a.color }}>
+              {on && <Check size={16} className="text-white" strokeWidth={3} />}
+            </button>
+          );
+        })}
+        <label className={`flex h-9 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm transition ${accent && !ACCENTS.some((a) => a.color === accent) ? "border-text" : "border-border text-muted hover:text-text"}`}>
+          <input type="color" className="h-5 w-5 cursor-pointer rounded-full border-0 bg-transparent p-0" value={accent || "#7c3aed"}
+            onChange={(e) => setAccent(e.target.value)} aria-label="Custom accent color" />
+          Custom
+        </label>
       </div>
     </section>
   );

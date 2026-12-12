@@ -25,7 +25,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen">
       <aside className="sticky top-0 hidden h-screen print:!hidden w-60 shrink-0 flex-col bg-sidebar px-3 py-5 text-sidebar-text md:flex">
         <Link href="/" className="mb-8 flex items-center gap-2.5 px-3">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white">
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-accent to-accent-strong text-white">
             <Clock size={18} strokeWidth={2.5} />
           </span>
           <span className="text-lg font-semibold tracking-tight text-white">Tempo</span>
