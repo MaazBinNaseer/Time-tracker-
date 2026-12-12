@@ -1,7 +1,7 @@
 "use client";
 
 import { dayKind } from "@/lib/workdays";
-import { toPlain, toSummary } from "@/lib/richtext";
+import { toSummary } from "@/lib/richtext";
 import { useMemo, useState } from "react";
 import { ChevronDown, Clock3, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { useEntryDialog } from "@/components/EntryDialog";
@@ -9,6 +9,7 @@ import { BillableBadge, CodeBadge } from "@/components/ProjectPicker";
 import { useNow, useStore } from "@/components/StoreProvider";
 import { dayKey, formatClock, formatDayLabel, formatHM, formatTime, parseDayKey, rollupByDay, startOfWeek, type ProjectDay } from "@/lib/time";
 import { TypeTag } from "@/components/TypeTag";
+import { RichText } from "@/components/RichText";
 import { entryTypeId, NO_PROJECT_COLOR, workTypesOf, type TimeEntry } from "@/lib/types";
 
 const PAGE = 14;
@@ -29,7 +30,7 @@ export default function TimerPage() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Timer</h1>
-          <p className="mt-1 text-sm text-muted">Each project shows once per day. Expand a row to see the individual sessions.</p>
+          <p className="mt-1 text-sm text-muted">Each project shows once per day. Click a row to see the whole entry.</p>
         </div>
         <div className="flex items-center gap-3">
           <Stat label="Today" value={formatHM(todayMs)} />
@@ -123,28 +124,44 @@ function ProjectDayRow({ row, onEdit }: { row: ProjectDay; onEdit: (e: TimeEntry
         </button>
       </div>
       {open && (
-        <ul className="border-t border-border bg-surface-2/40 py-1">
-          {row.sessions.map((s) => (
-            <li key={s.entry.id + s.day} className="group/s flex items-center gap-3 py-2 pl-8 pr-4 text-sm sm:pl-12">
-              <Clock3 size={14} className="shrink-0 text-muted" />
-              <span className="tabular shrink-0 whitespace-nowrap text-muted sm:w-40">
-                {formatTime(s.start)} – {s.entry.end === null ? "now" : formatTime(s.end)}
-              </span>
-              <span className="min-w-0 flex-1 truncate" title={toPlain(s.entry.description)}>{toSummary(s.entry.description) || <span className="text-muted">No description</span>}</span>
-              <TypeTag type={typeOf(s.entry)} />
-              {s.entry.billable && <BillableBadge />}
-              <span className="tabular w-16 text-right">{formatHM(s.ms)}</span>
-              <button className="btn-ghost p-1.5 opacity-0 group-hover/s:opacity-100 max-md:opacity-100" title="Edit" onClick={() => onEdit(s.entry)}>
-                <Pencil size={14} />
-              </button>
-              {s.entry.end !== null && (
-                <button className="btn-ghost p-1.5 opacity-0 hover:text-danger group-hover/s:opacity-100 max-md:opacity-100" title="Delete" onClick={() => deleteEntries([s.entry.id])}>
-                  <Trash2 size={14} />
+        // Opened row: every session with its whole activity text (lists, bold, checkboxes), not a one-line summary.
+        <div className="relative border-t border-border bg-surface-2/50 py-3 pl-8 pr-4 sm:pl-10">
+          <span className="absolute bottom-0 left-4 top-0 w-1 opacity-30" style={{ background: color }} />
+          {row.sessions.map((s, i) => (
+            <div key={s.entry.id + s.day} className={i > 0 ? "mt-3 border-t border-dashed border-border pt-3" : ""}>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+                <span className="flex items-center gap-1.5">
+                  <Clock3 size={14} />
+                  <span className="tabular font-semibold text-text">
+                    {formatTime(s.start)} – {s.entry.end === null ? "now" : formatTime(s.end)}
+                  </span>
+                </span>
+                <TypeTag type={typeOf(s.entry)} />
+                <span>{s.entry.billable ? "Billable" : "Not billable"}</span>
+                <span className="tabular">{formatHM(s.ms)}</span>
+              </div>
+              <div className="mt-2 break-words text-[15px] leading-relaxed">
+                {s.entry.description.trim() ? <RichText text={s.entry.description.trim()} /> : <span className="text-muted">No description</span>}
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button className="btn-outline px-3 py-1.5 text-accent" onClick={() => onEdit(s.entry)}>
+                  <Pencil size={14} /> Edit
                 </button>
-              )}
-            </li>
+                {s.entry.end !== null && (
+                  <button className="btn-outline px-3 py-1.5 hover:text-danger" onClick={() => confirm("Delete this session?") && deleteEntries([s.entry.id])}>
+                    <Trash2 size={14} /> Delete
+                  </button>
+                )}
+              </div>
+            </div>
           ))}
-        </ul>
+          <button
+            className="btn-outline mt-3 px-3 py-1.5"
+            onClick={() => openDialog({ mode: "start", preset: { projectId: row.projectId, description: row.sessions[0]?.entry.description ?? "", typeId: row.sessions[0]?.entry.typeId } })}
+          >
+            <Play size={14} /> Continue this project
+          </button>
+        </div>
       )}
     </li>
   );
