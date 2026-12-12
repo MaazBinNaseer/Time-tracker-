@@ -8,20 +8,21 @@ import { ProjectDot } from "@/components/ProjectPicker";
 import { addDays, dayKey, formatHM, formatHours, parseDayKey, rangeStats, startOfDay, startOfWeek, toSegments } from "@/lib/time";
 import { entryTypeId, NO_PROJECT_COLOR, workTypesOf, type AppData, type Project } from "@/lib/types";
 
-type RangeKey = "week" | "pickWeek" | "7d" | "month" | "pickMonth";
+type RangeKey = "week" | "pickWeek" | "7d" | "month" | "pickMonth" | "all";
 const RANGES: { key: RangeKey; label: string }[] = [
   { key: "week", label: "This week" },
   { key: "pickWeek", label: "Pick a week" },
   { key: "7d", label: "Last 7 days" },
   { key: "month", label: "This month" },
   { key: "pickMonth", label: "Pick a month" },
+  { key: "all", label: "All projects" },
 ];
 const MONTHS = Array.from({ length: 12 }, (_, m) => new Date(2000, m, 1).toLocaleDateString([], { month: "long" }));
 const MAX_SERIES = 7; // more projects than this fold into "Other" so colours stay readable
 const OTHER = "__other";
 
 /** week: Monday of the picked week. month: first day of the picked month. */
-function rangeFor(key: RangeKey, now: Date, week: Date, month: Date): [Date, Date] {
+function rangeFor(key: RangeKey, now: Date, week: Date, month: Date, first: Date): [Date, Date] {
   const tomorrow = addDays(startOfDay(now), 1);
   switch (key) {
     case "week": {
@@ -36,6 +37,8 @@ function rangeFor(key: RangeKey, now: Date, week: Date, month: Date): [Date, Dat
       return [new Date(now.getFullYear(), now.getMonth(), 1), new Date(now.getFullYear(), now.getMonth() + 1, 1)];
     case "pickMonth":
       return [month, new Date(month.getFullYear(), month.getMonth() + 1, 1)];
+    case "all":
+      return [first, tomorrow];
   }
 }
 
@@ -54,7 +57,9 @@ export default function DashboardPage() {
   const years = Array.from({ length: now.getFullYear() - firstYear + 1 }, (_, i) => now.getFullYear() - i);
 
   const view = useMemo(() => {
-    const [from, to] = rangeFor(range, now, week, month);
+    // "All projects" covers everything, from the day of your first session.
+    const first = startOfDay(new Date(Math.min(now.getTime(), ...data.entries.map((e) => new Date(e.start).getTime()))));
+    const [from, to] = rangeFor(range, now, week, month, first);
     const stats = rangeStats(data.entries, from, to, now);
     const ranked = [...stats.byProject.entries()].sort((a, b) => b[1] - a[1]);
     const series = ranked.slice(0, MAX_SERIES).map(([id, ms]) => {
@@ -147,6 +152,7 @@ export default function DashboardPage() {
         <div className="card mt-6 px-6 py-16 text-center text-muted">No time tracked in this period yet.</div>
       ) : (
         <>
+          {range !== "all" && (
           <div className="mt-6 grid gap-4 lg:grid-cols-3">
             <div className="card p-5 lg:col-span-2">
               <ChartHeader title="Hours per day" subtitle="Each bar is a day, split by project" />
@@ -213,7 +219,12 @@ export default function DashboardPage() {
               </ul>
             </div>
           </div>
+          )}
 
+          <ProjectRanking ranked={view.ranked} byDay={stats.byDay} total={stats.total} projectById={projectById}
+            since={range === "all" ? stats.days[0] : undefined} />
+
+          {range !== "all" && (
           <div className="mt-4 grid gap-4 lg:grid-cols-3">
             <TypeHeatmap data={data} days={stats.days} now={now} projects={data.projects} />
             <div className="card p-5">
@@ -228,8 +239,55 @@ export default function DashboardPage() {
               </ul>
             </div>
           </div>
+          )}
         </>
       )}
+    </div>
+  );
+}
+
+/**
+ * Every project in the period, most hours first, as horizontal bars. Unlike the charts above,
+ * nothing is folded into "Other". Bars are scaled to the top project so small ones stay visible.
+ */
+function ProjectRanking({ ranked, byDay, total, projectById, since }: {
+  ranked: [string | null, number][];
+  byDay: Map<string, Map<string | null, number>>;
+  total: number;
+  projectById: (id: string | null) => Project | undefined;
+  /** "All projects": the first day with time. */
+  since?: string;
+}) {
+  const top = ranked[0]?.[1] ?? 0;
+  const days = (pid: string | null) => [...byDay.values()].filter((m) => (m.get(pid) ?? 0) > 0).length;
+  return (
+    <div className="card mt-4 p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <ChartHeader title="Projects by hours" subtitle={`${ranked.length} ${ranked.length === 1 ? "project" : "projects"} worked on${since ? ` since ${parseDayKey(since).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}` : ""}, most hours first`} />
+      </div>
+      <ul className="mt-4 space-y-3">
+        {ranked.map(([pid, ms], i) => {
+          const p = projectById(pid);
+          const d = days(pid);
+          return (
+            <li key={pid ?? "none"} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[1.5rem_minmax(8rem,14rem)_minmax(0,1fr)_11rem]">
+              <span className="tabular text-right text-xs text-muted">{i + 1}</span>
+              <span className="flex min-w-0 items-center gap-2">
+                <ProjectDot color={p?.color ?? NO_PROJECT_COLOR} />
+                <span className="truncate font-medium">{p?.name ?? "No project"}</span>
+                {p?.code && <span className="hidden shrink-0 text-xs text-muted sm:inline">{p.code}</span>}
+              </span>
+              <span className="col-span-3 col-start-2 row-start-2 h-5 rounded-md bg-surface-2 sm:col-span-1 sm:col-start-3 sm:row-start-1">
+                <span className="block h-full rounded-md" style={{ width: `${Math.max((ms / top) * 100, 1.5)}%`, background: p?.color ?? NO_PROJECT_COLOR }} />
+              </span>
+              <span className="tabular text-right">
+                <span className="font-semibold">{formatHM(ms)}</span>
+                <span className="ml-2 hidden text-xs text-muted sm:inline">{Math.round((ms / total) * 100)}% · {d} {d === 1 ? "day" : "days"}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
