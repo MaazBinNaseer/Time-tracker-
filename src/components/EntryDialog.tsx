@@ -1,8 +1,9 @@
 "use client";
 
 import { createContext, useCallback, useContext, useState } from "react";
-import { Play, Square, X } from "lucide-react";
-import { formatHM, parseHours } from "@/lib/time";
+import { Check, Play, Square, X } from "lucide-react";
+import { dayKey, formatHM, parseHours } from "@/lib/time";
+import { openTasks } from "@/lib/tasks";
 import { entryTypeId, workTypesOf, type TimeEntry, type WorkType } from "@/lib/types";
 import { ActivityEditor } from "./ActivityEditor";
 import { ProjectPicker } from "./ProjectPicker";
@@ -16,7 +17,7 @@ import { useStore } from "./StoreProvider";
  *  - "add":   "Add time" for a past session.
  */
 export type DialogRequest =
-  | { mode: "start"; preset?: { projectId?: string | null; description?: string; typeId?: string } }
+  | { mode: "start"; preset?: { projectId?: string | null; description?: string; typeId?: string; taskId?: string } }
   | { mode: "stop"; entry: TimeEntry }
   | { mode: "edit"; entry: TimeEntry }
   | { mode: "add"; preset?: { start: Date; end: Date } };
@@ -47,7 +48,7 @@ const combine = (date: string, time: string) => (date && time ? new Date(`${date
 const minutesToHours = (m: number) => (m / 60).toFixed(2).replace(/\.?0+$/, "");
 
 function EntryDialog({ req, onClose }: { req: DialogRequest; onClose: () => void }) {
-  const { data, projectById, updateProject, startTimer, addEntry, updateEntry, deleteEntries } = useStore();
+  const { data, projectById, updateProject, startTimer, addEntry, updateEntry, deleteEntries, taskById, updateTask } = useStore();
   const types = workTypesOf(data);
   const now = new Date();
   const entry = "entry" in req ? req.entry : undefined;
@@ -59,6 +60,9 @@ function EntryDialog({ req, onClose }: { req: DialogRequest; onClose: () => void
   const initialProject = entry?.projectId ?? preset?.projectId ?? null;
 
   const [projectId, setProjectId] = useState<string | null>(initialProject);
+  const [taskId, setTaskId] = useState<string | undefined>(entry?.taskId ?? preset?.taskId);
+  // Asked when a session on a task ends: is the task finished, or still ongoing?
+  const [finished, setFinished] = useState(false);
   const [activity, setActivity] = useState(entry?.description ?? preset?.description ?? "");
   const [typeId, setTypeId] = useState<string>(entry ? entryTypeId(entry) : preset?.typeId ?? types[0]?.id ?? entryTypeId({}));
   const billableFor = (t: WorkType | undefined, pid: string | null) =>
@@ -110,6 +114,11 @@ function EntryDialog({ req, onClose }: { req: DialogRequest; onClose: () => void
   };
   const onProject = (id: string | null) => {
     setProjectId(id);
+    if (taskId && taskById(taskId)?.projectId !== id) setTaskId(undefined); // tasks belong to a project
+    if (!entry) setBillable(billableFor(types.find((t) => t.id === typeId), id));
+  };
+  const onProjectFromTask = (id: string | null) => {
+    setProjectId(id);
     if (!entry) setBillable(billableFor(types.find((t) => t.id === typeId), id));
   };
   // Picking a type is a deliberate choice, so it sets Billable even when editing.
@@ -118,6 +127,8 @@ function EntryDialog({ req, onClose }: { req: DialogRequest; onClose: () => void
     setBillable(billableFor(t, projectId));
   };
   const currentType = types.find((t) => t.id === typeId);
+  const task = taskById(taskId);
+  const taskChoices = openTasks(data.tasks ?? [], projectId ?? undefined, taskId);
 
   // What pressing the main button will do.
   const live = !end && (req.mode === "start" || (req.mode === "edit" && entry?.end === null));
@@ -133,12 +144,16 @@ function EntryDialog({ req, onClose }: { req: DialogRequest; onClose: () => void
   const action =
     req.mode === "start" ? (live ? "Start timer" : "Save entry") : req.mode === "stop" ? "Stop & save" : "Save";
 
+  // "Is the task finished?" only makes sense when a session on an unfinished task ends.
+  const askDone = !!task && !task.doneDay && !live && req.mode !== "edit";
+
   const save = () => {
     if (error || !startD) return;
-    const fields = { projectId, typeId, description: activity.trim(), billable };
+    const fields = { projectId, typeId, description: activity.trim(), billable, taskId };
     if (req.mode === "start" && live) startTimer({ ...fields, start: startD.toISOString() });
     else if (req.mode === "start" || req.mode === "add") addEntry({ ...fields, start: startD.toISOString(), end: endD!.toISOString() });
     else updateEntry(entry!.id, { ...fields, start: startD.toISOString(), end: live ? null : endD!.toISOString() });
+    if (askDone && finished && endD) updateTask(task!.id, { doneDay: dayKey(endD) });
     onClose();
   };
 
@@ -177,6 +192,29 @@ function EntryDialog({ req, onClose }: { req: DialogRequest; onClose: () => void
               />
             </Field>
           </div>
+
+          {(taskChoices.length > 0 || task) && (
+            <Field label="Task (optional)">
+              <select
+                className="input w-full"
+                value={taskId ?? ""}
+                onChange={(e) => {
+                  const t = taskById(e.target.value || undefined);
+                  setTaskId(t?.id);
+                  if (t && t.projectId !== projectId) onProjectFromTask(t.projectId);
+                }}
+              >
+                <option value="">No task</option>
+                {taskChoices.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.title}
+                    {projectId === null && t.projectId ? ` · ${projectById(t.projectId)?.name ?? ""}` : ""}
+                    {t.doneDay ? " (done)" : ""}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
 
           <Field label="Activity">
             <ActivityEditor value={activity} onChange={setActivity} autoFocus />
@@ -251,6 +289,22 @@ function EntryDialog({ req, onClose }: { req: DialogRequest; onClose: () => void
             </p>
           </div>
         </div>
+
+        {askDone && (
+          <div className="mt-4 rounded-xl border border-dashed border-border p-3">
+            <div className="mb-2 text-xs font-medium text-muted">Is &ldquo;{task!.title}&rdquo; finished?</div>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Is the task finished?">
+              <button type="button" role="radio" aria-checked={!finished} onClick={() => setFinished(false)}
+                className={`rounded-lg border px-3 py-2 text-sm font-medium transition ${!finished ? "border-accent bg-accent-soft text-accent" : "border-border text-muted hover:text-text"}`}>
+                Still ongoing
+              </button>
+              <button type="button" role="radio" aria-checked={finished} onClick={() => setFinished(true)}
+                className={`flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition ${finished ? "border-transparent bg-emerald-600 text-white" : "border-border text-muted hover:text-text"}`}>
+                <Check size={15} /> Done
+              </button>
+            </div>
+          </div>
+        )}
 
         {error && <p className="mt-3 text-sm text-danger">{error}</p>}
 

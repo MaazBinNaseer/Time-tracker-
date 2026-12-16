@@ -61,3 +61,11 @@ test("work type edits from two windows combine, and a removed starter type stays
 test("data without a type list keeps none after merging", () => {
   assert.equal(mergeData(base(), base()).workTypes, undefined);
 });
+
+test("tasks added in two windows are both kept, and a deleted task stays deleted", () => {
+  const start = { ...base(), tasks: [{ id: "old", title: "Old", projectId: null, createdDay: "2026-10-13" }] };
+  const tabA = stampChanges(start, { ...start, tasks: [...start.tasks, { id: "a", title: "A", projectId: null, createdDay: "2026-10-13" }] }, new Date(t(10)));
+  const tabB = stampChanges(start, { ...start, tasks: [{ id: "b", title: "B", projectId: null, createdDay: "2026-10-13" }] }, new Date(t(11)));
+  const merged = mergeData(tabA, tabB);
+  assert.deepEqual(merged.tasks!.map((x) => x.id).sort(), ["a", "b"]);
+});

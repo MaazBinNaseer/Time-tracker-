@@ -1,5 +1,5 @@
-import { addDays, startOfDay } from "./time";
-import type { AppData, Project, TimeEntry } from "./types";
+import { addDays, dayKey, startOfDay } from "./time";
+import type { AppData, Project, Task, TimeEntry } from "./types";
 
 /** Two weeks of believable sample data, so the dashboard has something to show. */
 export function demoData(): AppData {
@@ -30,5 +30,15 @@ export function demoData(): AppData {
       entries.push({ id: `demo-${d}-${i}`, projectId, typeId, description, billable: projectId === "p-web" || projectId === "p-app", start: start.toISOString(), end: end.toISOString() });
     });
   }
-  return { version: 1, projects, entries, updatedAt: new Date().toISOString() };
+  // A few tasks for the Tasks page, linked to the sessions above.
+  const first = dayKey(addDays(today, -13));
+  const tasks: Task[] = [
+    { id: "t-home", title: "Homepage layout", projectId: "p-web", createdDay: first },
+    { id: "t-nav", title: "Fix navbar bugs", projectId: "p-web", createdDay: first, doneDay: dayKey(addDays(today, -1)) },
+    { id: "t-course", title: "Finish the Next.js course", projectId: "p-learn", createdDay: first },
+    { id: "t-report", title: "Write the site visit report", projectId: "p-app", createdDay: dayKey(today) },
+  ];
+  const taskFor: Record<string, string> = { "Homepage layout": "t-home", "Fix navbar bugs": "t-nav", "Next.js course": "t-course" };
+  for (const e of entries) if (taskFor[e.description]) e.taskId = taskFor[e.description];
+  return { version: 1, projects, entries, tasks, updatedAt: new Date().toISOString() };
 }

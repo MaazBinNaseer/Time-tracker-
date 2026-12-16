@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { detectStorage, logout, type SessionUser, type StorageAdapter } from "@/lib/storage";
 import { mergeData, sameContent, stampChanges } from "@/lib/merge";
 import { FolderReconnect, LoginScreen } from "./LoginScreen";
-import { emptyData, PROJECT_COLORS, type AppData, type Project, type Settings, type TimeEntry, type WorkType } from "@/lib/types";
+import { emptyData, PROJECT_COLORS, type AppData, type Project, type Settings, type Task, type TimeEntry, type WorkType } from "@/lib/types";
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 
@@ -18,9 +18,9 @@ interface Store {
   saveState: SaveState;
   running: TimeEntry | null;
   projectById: (id: string | null) => Project | undefined;
-  startTimer: (fields: Pick<TimeEntry, "projectId" | "description" | "billable" | "typeId"> & { start?: string }) => void;
+  startTimer: (fields: Pick<TimeEntry, "projectId" | "description" | "billable" | "typeId" | "taskId"> & { start?: string }) => void;
   stopTimer: () => void;
-  updateRunning: (patch: Partial<Pick<TimeEntry, "projectId" | "description" | "start" | "billable">>) => void;
+  updateRunning: (patch: Partial<Pick<TimeEntry, "projectId" | "description" | "start" | "billable" | "taskId">>) => void;
   addEntry: (e: Omit<TimeEntry, "id">) => void;
   updateEntry: (id: string, patch: Partial<TimeEntry>) => void;
   deleteEntries: (ids: string[]) => void;
@@ -33,6 +33,11 @@ interface Store {
   updateSettings: (patch: Partial<Settings>) => void;
   /** Replace the list of work types (Settings > Types of work). */
   setWorkTypes: (types: WorkType[]) => void;
+  taskById: (id: string | undefined) => Task | undefined;
+  addTask: (t: Pick<Task, "title" | "projectId" | "createdDay">) => Task;
+  updateTask: (id: string, patch: Partial<Task>) => void;
+  /** Removes the task; its sessions keep their time but lose the link. */
+  deleteTask: (id: string) => void;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -224,6 +229,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         }),
       updateSettings: (patch) => mutate((d) => ({ ...d, settings: { ...d.settings, ...patch } })),
       setWorkTypes: (workTypes) => mutate((d) => ({ ...d, workTypes })),
+      taskById: (id) => (id ? data.tasks?.find((t) => t.id === id) : undefined),
+      addTask: (t) => {
+        const task: Task = { id: uid(), ...t };
+        mutate((d) => ({ ...d, tasks: [...(d.tasks ?? []), task] }));
+        return task;
+      },
+      updateTask: (id, patch) =>
+        mutate((d) => ({ ...d, tasks: (d.tasks ?? []).map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
+      deleteTask: (id) =>
+        mutate((d) => ({
+          ...d,
+          tasks: (d.tasks ?? []).filter((t) => t.id !== id),
+          entries: d.entries.map((e) => (e.taskId === id ? { ...e, taskId: undefined } : e)),
+        })),
     };
   }, [data, ready, adapter, user, saveState, running, mutate]);
 

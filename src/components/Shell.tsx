@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, CalendarDays, Clock, Cloud, FileText, FolderKanban, FolderOpen, HardDrive, Loader2, LogOut, Monitor, Settings } from "lucide-react";
+import { BarChart3, CalendarDays, Clock, ListChecks, Cloud, FileText, FolderKanban, FolderOpen, HardDrive, Loader2, LogOut, Monitor, Settings } from "lucide-react";
 import { useStore } from "./StoreProvider";
 import { EntryDialogProvider } from "./EntryDialog";
 import { TimerBar } from "./TimerBar";
 
 const NAV = [
-  { href: "/", label: "Timer", icon: Clock },
+  { href: "/", label: "Timesheet", icon: Clock },
+  { href: "/tasks", label: "Tasks", icon: ListChecks },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/dashboard", label: "Dashboard", icon: BarChart3 },
   { href: "/reports", label: "Reports", icon: FileText },

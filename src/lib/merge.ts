@@ -1,5 +1,5 @@
 // ".ts" so the tests can run this file with plain Node.
-import { DEFAULT_WORK_TYPES, type AppData, type Project, type TimeEntry, type WorkType } from "./types.ts";
+import { DEFAULT_WORK_TYPES, type AppData, type Project, type Task, type TimeEntry, type WorkType } from "./types.ts";
 
 /**
  * Combining two versions of the same person's data, e.g. when the app is open in two tabs or on
@@ -36,6 +36,8 @@ export function mergeData(a: AppData, b: AppData, now = new Date()): AppData {
       ? mergeList<WorkType>(a.workTypes ?? DEFAULT_WORK_TYPES, b.workTypes ?? DEFAULT_WORK_TYPES, deleted)
       : undefined;
 
+  const tasks = a.tasks || b.tasks ? mergeList<Task>(a.tasks ?? [], b.tasks ?? [], deleted) : undefined;
+
   // Only one timer may run. If both windows started one, the later start wins and the earlier
   // one is stopped at the moment the later one began.
   const running = entries.filter((e) => e.end === null).sort((x, y) => (x.start < y.start ? 1 : -1));
@@ -52,6 +54,7 @@ export function mergeData(a: AppData, b: AppData, now = new Date()): AppData {
     projects,
     entries,
     ...(workTypes && { workTypes }),
+    ...(tasks && { tasks }),
     deleted: pruneTombstones(deleted, now),
     settings: newer.settings,
     updatedAt: now.toISOString(),
@@ -86,6 +89,7 @@ export function stampChanges(prev: AppData, next: AppData, now = new Date()): Ap
     // The first edit turns the starter list into your own list; compare against it so removing a
     // starter type is remembered as a delete.
     ...(next.workTypes && { workTypes: stamp(prev.workTypes ?? DEFAULT_WORK_TYPES, next.workTypes) }),
+    ...(next.tasks && { tasks: stamp(prev.tasks ?? [], next.tasks) }),
     deleted: pruneTombstones(deleted, now),
     updatedAt: at,
   };
@@ -94,7 +98,7 @@ export function stampChanges(prev: AppData, next: AppData, now = new Date()): Ap
 /** Cheap check for "do these two versions hold the same projects and sessions?" */
 export function sameContent(a: AppData, b: AppData): boolean {
   const sig = (d: AppData) =>
-    [...d.projects, ...d.entries, ...(d.workTypes ?? [])].map((x) => `${x.id}@${x.updatedAt ?? ""}`).sort().join("|") +
+    [...d.projects, ...d.entries, ...(d.workTypes ?? []), ...(d.tasks ?? [])].map((x) => `${x.id}@${x.updatedAt ?? ""}`).sort().join("|") +
     "#" + Object.keys(d.deleted ?? {}).sort().join("|") +
     "#" + JSON.stringify(d.settings ?? {});
   return sig(a) === sig(b);

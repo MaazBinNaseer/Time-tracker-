@@ -13,6 +13,15 @@ Track what you work on, per project, and see where your time went. Tempo runs as
 - **Formatted activity notes**: bold, bullet lists, numbered lists and checkboxes.
 - **Types of work**: Office work, Fieldwork, Travel, Meeting, Admin, Training, Leave and Other. You can rename, recolor, add or remove them.
 - **Forgot-to-stop reminder** when a timer runs longer than a limit you choose (10 hours by default).
+- **Timesheet** page: one row per project per day; click a row to see every session in full.
+
+### Tasks
+- **Daily task board** with three columns: To Do, Ongoing and Done. Use the arrows to move between days.
+- **Start a task with ▶**: it opens the same box as the Timesheet with the project and task filled in.
+- **Linked to your time**: logging time on a task moves it to Ongoing; when you stop, choose "Still ongoing" or "Done".
+  A ✓ on a task tag in the Timesheet also marks it done.
+- **Carry-over**: unfinished tasks show up in To Do on the following days with an "Ongoing since" tag. Done tasks stay on the day you finished them.
+- Each person has their own private board.
 
 ### Calendar
 - **Day view**: your sessions as blocks on an hour grid; drag across an empty spot to add time (snaps to 15 minutes).

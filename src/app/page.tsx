@@ -3,7 +3,7 @@
 import { dayKind } from "@/lib/workdays";
 import { toSummary } from "@/lib/richtext";
 import { useMemo, useState } from "react";
-import { ChevronDown, Clock3, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Clock3, ListChecks, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { useEntryDialog } from "@/components/EntryDialog";
 import { BillableBadge, CodeBadge } from "@/components/ProjectPicker";
 import { useNow, useStore } from "@/components/StoreProvider";
@@ -29,7 +29,7 @@ export default function TimerPage() {
     <div>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Timer</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Timesheet</h1>
           <p className="mt-1 text-sm text-muted">Each project shows once per day. Click a row to see the whole entry.</p>
         </div>
         <div className="flex items-center gap-3">
@@ -81,7 +81,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 function ProjectDayRow({ row, onEdit }: { row: ProjectDay; onEdit: (e: TimeEntry) => void }) {
-  const { data, projectById, deleteEntries } = useStore();
+  const { data, projectById, deleteEntries, taskById } = useStore();
   const types = workTypesOf(data);
   const typeOf = (e: TimeEntry) => types.find((t) => t.id === entryTypeId(e));
   const rowTypes = [...new Set(row.sessions.map((s) => entryTypeId(s.entry)))];
@@ -90,6 +90,7 @@ function ProjectDayRow({ row, onEdit }: { row: ProjectDay; onEdit: (e: TimeEntry
   const project = projectById(row.projectId);
   const color = project?.color ?? NO_PROJECT_COLOR;
   const n = row.sessions.length;
+  const rowTasks = [...new Set(row.sessions.map((s) => s.entry.taskId).filter(Boolean))].map((id) => taskById(id)).filter((t) => !!t);
   const desc = row.descriptions.length ? row.descriptions.slice(0, 2).map(toSummary).join(", ") + (row.descriptions.length > 2 ? ` +${row.descriptions.length - 2}` : "") : "";
 
   return (
@@ -105,6 +106,7 @@ function ProjectDayRow({ row, onEdit }: { row: ProjectDay; onEdit: (e: TimeEntry
               <CodeBadge code={project?.code} />
               {rowTypes.map((id) => <span key={id} className="hidden sm:inline-flex"><TypeTag type={types.find((t) => t.id === id)} /></span>)}
               {row.billableMs > 0 && <BillableBadge partial={row.billableMs < row.ms} />}
+              {rowTasks.map((t) => <TaskTag key={t.id} task={t} day={row.sessions[0]?.day} />)}
               {row.running && <span className="rounded-full bg-rose-500/10 px-2 py-0.5 text-[11px] font-semibold text-rose-500">Running</span>}
             </div>
             <div className="truncate text-sm text-muted">{desc || "No description"}</div>
@@ -136,6 +138,9 @@ function ProjectDayRow({ row, onEdit }: { row: ProjectDay; onEdit: (e: TimeEntry
                     {formatTime(s.start)} – {s.entry.end === null ? "now" : formatTime(s.end)}
                   </span>
                 </span>
+                {taskById(s.entry.taskId) && (
+                  <span className="flex items-center gap-1 text-accent"><ListChecks size={14} />{taskById(s.entry.taskId)!.title}</span>
+                )}
                 <TypeTag type={typeOf(s.entry)} />
                 <span>{s.entry.billable ? "Billable" : "Not billable"}</span>
                 <span className="tabular">{formatHM(s.ms)}</span>
@@ -164,6 +169,35 @@ function ProjectDayRow({ row, onEdit }: { row: ProjectDay; onEdit: (e: TimeEntry
         </div>
       )}
     </li>
+  );
+}
+
+/** The task a row's time was for. The ✓ marks it done (on that day); a done task shows it in green. */
+function TaskTag({ task, day }: { task: import("@/lib/types").Task; day?: string }) {
+  const { updateTask } = useStore();
+  const done = !!task.doneDay;
+  return (
+    <span className={`hidden max-w-[220px] items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium sm:inline-flex ${done ? "border-emerald-500/30 text-emerald-600 dark:text-emerald-400" : "border-accent/30 text-accent"}`}>
+      <ListChecks size={12} className="shrink-0" />
+      <span className="truncate">{task.title}</span>
+      {done ? (
+        <Check size={12} className="shrink-0" aria-label="Done" />
+      ) : (
+        <span
+          role="button"
+          tabIndex={0}
+          title="Mark this task done"
+          aria-label={`Mark ${task.title} done`}
+          className="ml-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border border-current opacity-70 hover:bg-emerald-600 hover:text-white hover:opacity-100"
+          onClick={(e) => {
+            e.stopPropagation();
+            updateTask(task.id, { doneDay: day });
+          }}
+        >
+          <Check size={10} />
+        </span>
+      )}
+    </span>
   );
 }
 

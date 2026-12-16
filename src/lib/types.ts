@@ -20,11 +20,27 @@ export interface TimeEntry {
   id: string;
   projectId: string | null; // null = "No project"
   typeId?: string; // kind of work (see WorkType); missing = the default type, Office work
+  taskId?: string; // the task on the Tasks page this session was for (optional)
   description: string; // the "Activity" text
   billable?: boolean;
   start: string; // ISO timestamp
   end: string | null; // ISO timestamp, null while running
   updatedAt?: string; // last change, used to merge edits made in two windows
+}
+
+/**
+ * A to-do on the Tasks page. Where it shows on a given day (To Do, Ongoing or Done) isn't stored:
+ * it's worked out from the dates below and the sessions logged on it (see lib/tasks.ts).
+ */
+export interface Task {
+  id: string;
+  title: string;
+  projectId: string | null;
+  /** First day it appears in To Do, "YYYY-MM-DD". Until it's done it carries over to every later day. */
+  createdDay: string;
+  /** Day it was marked done; it shows under Done on that day and nowhere after. */
+  doneDay?: string;
+  updatedAt?: string;
 }
 
 /** Everything the app stores. Saved and loaded as one JSON document. */
@@ -34,6 +50,8 @@ export interface AppData {
   entries: TimeEntry[];
   /** Your list of work types. Missing until you first edit it, then DEFAULT_WORK_TYPES is used. */
   workTypes?: WorkType[];
+  /** Your tasks (Tasks page). Missing until you add the first one. */
+  tasks?: Task[];
   /** ids of deleted projects/entries -> when, so a merge doesn't bring them back */
   deleted?: Record<string, string>;
   settings?: Settings;
