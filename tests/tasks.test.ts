@@ -44,3 +44,12 @@ test("done shows on its day only and stops carrying over", () => {
   const wed = boardFor("2026-12-16", tasks, [], now);
   assert.deepEqual([...ids(wed.todo), ...ids(wed.ongoing), ...ids(wed.done)], []);
 });
+
+test("a task added straight to Ongoing stays there that day, then carries over", () => {
+  const tasks = [{ ...task("a", "2026-12-15"), ongoingDay: "2026-12-15" }];
+  const now = new Date(at(16, 9));
+  assert.deepEqual(ids(boardFor("2026-12-15", tasks, [], now).ongoing), ["a"]);
+  const wed = boardFor("2026-12-16", tasks, [], now);
+  assert.deepEqual(ids(wed.todo), ["a"]);
+  assert.equal(wed.todo[0].since, "2026-12-15");
+});

@@ -6,7 +6,8 @@ import type { Task, TimeEntry } from "./types.ts";
  * stored; each day is worked out from the task's dates and the sessions logged on it:
  *
  *  - Done:    the task was marked done on this day.
- *  - Ongoing: not done yet, and time was logged on it this day (or its timer is running now).
+ *  - Ongoing: not done yet, and time was logged on it this day (or its timer is running now),
+ *             or it was put under Ongoing by hand on this day.
  *  - To Do:   not done yet and no time this day. Tasks carry over: a task created on Monday and
  *             never finished is in To Do on Tuesday, Wednesday... until it's done. If time was
  *             logged on it on an earlier day, it's marked "ongoing since" that day.
@@ -46,11 +47,11 @@ export function boardFor(day: string, tasks: Task[], entries: TimeEntry[], now: 
     const dayMs = days.get(day) ?? 0;
     const totalMs = [...days.values()].reduce((s, ms) => s + ms, 0);
     const isRunning = running.has(task.id) && day === today;
-    const first = [...days.keys()].sort()[0];
+    const first = [...days.keys(), ...(task.ongoingDay ? [task.ongoingDay] : [])].sort()[0];
     const item: BoardItem = { task, dayMs, totalMs, running: isRunning, since: first && first < day ? first : undefined };
     if (task.doneDay === day) board.done.push(item);
     else if (task.createdDay > day || (task.doneDay && task.doneDay < day)) continue; // not on this day's page
-    else if (dayMs > 0 || isRunning) board.ongoing.push(item);
+    else if (dayMs > 0 || isRunning || task.ongoingDay === day) board.ongoing.push(item);
     else board.todo.push(item);
   }
   // Running first, then most time today; To Do keeps the order tasks were added in.

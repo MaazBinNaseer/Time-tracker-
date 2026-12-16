@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useState } from "react";
 import { Check, Play, Square, X } from "lucide-react";
 import { dayKey, formatHM, parseHours } from "@/lib/time";
 import { openTasks } from "@/lib/tasks";
+import { toPlain } from "@/lib/richtext";
 import { entryTypeId, workTypesOf, type TimeEntry, type WorkType } from "@/lib/types";
 import { ActivityEditor } from "./ActivityEditor";
 import { ProjectPicker } from "./ProjectPicker";
@@ -48,7 +49,7 @@ const combine = (date: string, time: string) => (date && time ? new Date(`${date
 const minutesToHours = (m: number) => (m / 60).toFixed(2).replace(/\.?0+$/, "");
 
 function EntryDialog({ req, onClose }: { req: DialogRequest; onClose: () => void }) {
-  const { data, projectById, updateProject, startTimer, addEntry, updateEntry, deleteEntries, taskById, updateTask } = useStore();
+  const { data, projectById, updateProject, startTimer, addEntry, updateEntry, deleteEntries, taskById, addTask, updateTask } = useStore();
   const types = workTypesOf(data);
   const now = new Date();
   const entry = "entry" in req ? req.entry : undefined;
@@ -114,7 +115,7 @@ function EntryDialog({ req, onClose }: { req: DialogRequest; onClose: () => void
   };
   const onProject = (id: string | null) => {
     setProjectId(id);
-    if (taskId && taskById(taskId)?.projectId !== id) setTaskId(undefined); // tasks belong to a project
+    if (taskId && taskId !== NEW_TASK && taskById(taskId)?.projectId !== id) setTaskId(undefined); // tasks belong to a project
     if (!entry) setBillable(billableFor(types.find((t) => t.id === typeId), id));
   };
   const onProjectFromTask = (id: string | null) => {
@@ -127,7 +128,9 @@ function EntryDialog({ req, onClose }: { req: DialogRequest; onClose: () => void
     setBillable(billableFor(t, projectId));
   };
   const currentType = types.find((t) => t.id === typeId);
-  const task = taskById(taskId);
+  // NEW_TASK = "make a new task from this activity" (created when the box is saved).
+  const newTask = taskId === NEW_TASK;
+  const task = newTask ? undefined : taskById(taskId);
   const taskChoices = openTasks(data.tasks ?? [], projectId ?? undefined, taskId);
 
   // What pressing the main button will do.
@@ -145,15 +148,18 @@ function EntryDialog({ req, onClose }: { req: DialogRequest; onClose: () => void
     req.mode === "start" ? (live ? "Start timer" : "Save entry") : req.mode === "stop" ? "Stop & save" : "Save";
 
   // "Is the task finished?" only makes sense when a session on an unfinished task ends.
-  const askDone = !!task && !task.doneDay && !live && req.mode !== "edit";
+  const askDone = (newTask || (!!task && !task.doneDay)) && !live;
+  const taskTitle = newTask ? toPlain(activity).split("\n").map((l) => l.trim()).find(Boolean)?.slice(0, 120) : task?.title;
 
   const save = () => {
     if (error || !startD) return;
-    const fields = { projectId, typeId, description: activity.trim(), billable, taskId };
+    let linked = task?.id;
+    if (newTask) linked = addTask({ title: taskTitle || "Untitled task", projectId, createdDay: dayKey(startD) }).id;
+    const fields = { projectId, typeId, description: activity.trim(), billable, taskId: linked };
     if (req.mode === "start" && live) startTimer({ ...fields, start: startD.toISOString() });
     else if (req.mode === "start" || req.mode === "add") addEntry({ ...fields, start: startD.toISOString(), end: endD!.toISOString() });
     else updateEntry(entry!.id, { ...fields, start: startD.toISOString(), end: live ? null : endD!.toISOString() });
-    if (askDone && finished && endD) updateTask(task!.id, { doneDay: dayKey(endD) });
+    if (askDone && finished && endD && linked) updateTask(linked, { doneDay: dayKey(endD) });
     onClose();
   };
 
@@ -193,18 +199,20 @@ function EntryDialog({ req, onClose }: { req: DialogRequest; onClose: () => void
             </Field>
           </div>
 
-          {(taskChoices.length > 0 || task) && (
+          {(
             <Field label="Task (optional)">
               <select
                 className="input w-full"
                 value={taskId ?? ""}
                 onChange={(e) => {
+                  if (e.target.value === NEW_TASK) return setTaskId(NEW_TASK);
                   const t = taskById(e.target.value || undefined);
                   setTaskId(t?.id);
                   if (t && t.projectId !== projectId) onProjectFromTask(t.projectId);
                 }}
               >
                 <option value="">No task</option>
+                <option value={NEW_TASK}>+ New task from this activity</option>
                 {taskChoices.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.title}
@@ -292,7 +300,7 @@ function EntryDialog({ req, onClose }: { req: DialogRequest; onClose: () => void
 
         {askDone && (
           <div className="mt-4 rounded-xl border border-dashed border-border p-3">
-            <div className="mb-2 text-xs font-medium text-muted">Is &ldquo;{task!.title}&rdquo; finished?</div>
+            <div className="mb-2 text-xs font-medium text-muted">Is &ldquo;{taskTitle || "this task"}&rdquo; finished?</div>
             <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Is the task finished?">
               <button type="button" role="radio" aria-checked={!finished} onClick={() => setFinished(false)}
                 className={`rounded-lg border px-3 py-2 text-sm font-medium transition ${!finished ? "border-accent bg-accent-soft text-accent" : "border-border text-muted hover:text-text"}`}>
@@ -344,3 +352,5 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     </div>
   );
 }
+
+const NEW_TASK = "__new__";

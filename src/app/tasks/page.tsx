@@ -6,8 +6,8 @@ import { useEntryDialog } from "@/components/EntryDialog";
 import { ProjectPicker } from "@/components/ProjectPicker";
 import { useNow, useStore } from "@/components/StoreProvider";
 import { boardFor, type BoardItem } from "@/lib/tasks";
-import { addDays, dayKey, formatClock, formatHM, parseDayKey } from "@/lib/time";
-import { NO_PROJECT_COLOR } from "@/lib/types";
+import { addDays, dayKey, formatClock, formatHM, parseDayKey, parseHours } from "@/lib/time";
+import { NO_PROJECT_COLOR, workTypesOf, type Task } from "@/lib/types";
 
 /**
  * Tasks: one page per day with To Do, Ongoing and Done. Unfinished tasks carry over to the next
@@ -19,7 +19,7 @@ export default function TasksPage() {
   const now = useNow();
   const today = dayKey(now);
   const [day, setDay] = useState(today);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<Col | null>(null);
 
   const board = useMemo(() => boardFor(day, data.tasks ?? [], data.entries, now), [day, data.tasks, data.entries, now]);
   const date = parseDayKey(day);
@@ -34,27 +34,30 @@ export default function TasksPage() {
         <button className="btn-ghost p-1.5" onClick={() => step(1)} aria-label="Next day"><ChevronRight size={20} /></button>
         {day !== today && <button className="btn-ghost px-2 py-1 text-sm text-accent" onClick={() => setDay(today)}>Today</button>}
         <span className="flex-1" />
-        <button className="btn-ghost text-accent" onClick={() => setAdding(true)}><Plus size={16} /> Add task</button>
+        <button className="btn-ghost text-accent" onClick={() => setAdding("todo")}><Plus size={16} /> Add task</button>
       </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-        <Column title="To Do" count={board.todo.length} tone="muted">
-          {adding && <NewTask day={day} onDone={() => setAdding(false)} onAdd={addTask} />}
-          {board.todo.map((it) => <Card key={it.task.id} item={it} kind="todo" day={day} />)}
-          {!adding && (
-            <button className="px-1 text-left text-sm text-muted hover:text-text" onClick={() => setAdding(true)}>+ Add</button>
-          )}
-        </Column>
-        <Column title="Ongoing" count={board.ongoing.length} tone="accent">
-          {board.ongoing.map((it) => <Card key={it.task.id} item={it} kind="ongoing" day={day} />)}
-        </Column>
-        <Column title="Done" count={board.done.length} tone="done">
-          {board.done.map((it) => <Card key={it.task.id} item={it} kind="done" day={day} />)}
-        </Column>
+        {COLS.map(({ key, title, tone }) => (
+          <Column key={key} title={title} count={board[key].length} tone={tone}>
+            {adding === key && <NewTask day={day} initial={key} onDone={() => setAdding(null)} onAdd={addTask} />}
+            {board[key].map((it) => <Card key={it.task.id} item={it} kind={key} day={day} />)}
+            {adding !== key && (
+              <button className="px-1 text-left text-sm text-muted hover:text-text" onClick={() => setAdding(key)}>+ Add</button>
+            )}
+          </Column>
+        ))}
       </div>
     </div>
   );
 }
+
+type Col = "todo" | "ongoing" | "done";
+const COLS: { key: Col; title: string; tone: "muted" | "accent" | "done" }[] = [
+  { key: "todo", title: "To Do", tone: "muted" },
+  { key: "ongoing", title: "Ongoing", tone: "accent" },
+  { key: "done", title: "Done", tone: "done" },
+];
 
 function Column({ title, count, tone, children }: { title: string; count: number; tone: "muted" | "accent" | "done"; children: React.ReactNode }) {
   const line = tone === "accent" ? "border-accent text-accent" : tone === "done" ? "border-emerald-500 text-emerald-600 dark:text-emerald-400" : "border-border text-muted";
@@ -87,20 +90,21 @@ function Card({ item, kind, day }: { item: BoardItem; kind: "todo" | "ongoing" |
 
   return (
     <div className={`card group flex items-center gap-3 px-3.5 py-3 ${item.running ? "!border-rose-500" : ""}`}>
-      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} />
+      <span className="mt-2 h-2 w-2 shrink-0 rounded-full" style={{ background: color }} />
       <div className="min-w-0 flex-1">
-        <div className={`truncate font-medium ${kind === "done" ? "text-muted line-through" : ""}`} title={task.title}>{task.title}</div>
-        <div className="truncate text-xs text-muted">
-          {project?.name ?? "No project"}
+        <div className="whitespace-pre-wrap break-words font-medium leading-snug">{task.title}</div>
+        <div className="mt-0.5 flex min-h-6 items-center gap-1 text-xs text-muted">
+          <span className="break-words">{project?.name ?? "No project"}</span>
+          <span className="invisible flex gap-0.5 group-hover:visible max-md:visible">
+            <button className="btn-ghost p-1" title="Rename" onClick={rename}><Pencil size={12} /></button>
+            <button className="btn-ghost p-1 hover:text-danger" title="Delete" onClick={remove}><Trash2 size={12} /></button>
+          </span>
         </div>
         {kind === "todo" && item.since && (
           <span className="mt-1 inline-block rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">Ongoing since {short(item.since)}</span>
         )}
       </div>
-      <span className="hidden gap-0.5 group-hover:flex max-md:flex">
-        <button className="btn-ghost p-1" title="Rename" onClick={rename}><Pencil size={13} /></button>
-        <button className="btn-ghost p-1 hover:text-danger" title="Delete" onClick={remove}><Trash2 size={13} /></button>
-      </span>
+      <div className="flex shrink-0 items-center gap-2">
       {kind === "ongoing" && item.running && (
         <>
           <span className="tabular text-sm font-semibold text-rose-500">{formatClock(running ? now.getTime() - new Date(running.start).getTime() : item.dayMs)}</span>
@@ -109,12 +113,17 @@ function Card({ item, kind, day }: { item: BoardItem; kind: "todo" | "ongoing" |
       )}
       {kind === "ongoing" && !item.running && (
         <>
-          <span className="tabular text-sm text-muted">{formatHM(item.dayMs)}</span>
+          {item.dayMs > 0 && <span className="tabular text-sm text-muted">{formatHM(item.dayMs)}</span>}
           <RoundButton label="Mark done" onClick={() => updateTask(task.id, { doneDay: day })} className="text-emerald-600 dark:text-emerald-400"><Check size={14} /></RoundButton>
           <RoundButton label="Start" onClick={start}><Play size={12} fill="currentColor" className="ml-0.5" /></RoundButton>
         </>
       )}
-      {kind === "todo" && <RoundButton label="Start" onClick={start}><Play size={12} fill="currentColor" className="ml-0.5" /></RoundButton>}
+      {kind === "todo" && (
+        <>
+          <RoundButton label="Mark done" onClick={() => updateTask(task.id, { doneDay: day })} className="text-emerald-600 dark:text-emerald-400"><Check size={14} /></RoundButton>
+          <RoundButton label="Start" onClick={start}><Play size={12} fill="currentColor" className="ml-0.5" /></RoundButton>
+        </>
+      )}
       {kind === "done" && (
         <>
           {item.dayMs > 0 && <span className="tabular text-sm text-muted">{formatHM(item.dayMs)}</span>}
@@ -124,6 +133,7 @@ function Card({ item, kind, day }: { item: BoardItem; kind: "todo" | "ongoing" |
           </RoundButton>
         </>
       )}
+      </div>
     </div>
   );
 }
@@ -137,35 +147,100 @@ function RoundButton({ label, onClick, className = "", children }: { label: stri
   );
 }
 
-function NewTask({ day, onAdd, onDone }: { day: string; onAdd: (t: { title: string; projectId: string | null; createdDay: string }) => void; onDone: () => void }) {
+function NewTask({ day, initial, onAdd, onDone }: {
+  day: string;
+  initial: Col;
+  onAdd: (t: { title: string; projectId: string | null; createdDay: string; doneDay?: string; ongoingDay?: string }) => Task;
+  onDone: () => void;
+}) {
+  const { data, projectById, addEntry } = useStore();
   const [title, setTitle] = useState("");
   const [projectId, setProjectId] = useState<string | null>(null);
+  const [column, setColumn] = useState<Col>(initial);
+  // Optional hours for a task added straight to Ongoing or Done: saved as a real Timesheet session.
+  const [hours, setHours] = useState("");
+  const minutes = column === "todo" ? null : parseHours(hours);
+  const badHours = column !== "todo" && hours.trim() !== "" && (minutes === null || minutes > 24 * 60);
   const save = () => {
-    if (title.trim()) onAdd({ title: title.trim(), projectId, createdDay: day });
+    if (!title.trim() || badHours) return;
+    const task = onAdd({
+      title: title.trim(),
+      projectId,
+      createdDay: day,
+      ...(column === "done" && { doneDay: day }),
+      ...(column === "ongoing" && { ongoingDay: day }),
+    });
+    if (minutes) {
+      const type = workTypesOf(data)[0];
+      const billable = type?.billable === "yes" ? true : type?.billable === "no" ? false : projectById(projectId)?.billable ?? false;
+      addEntry({ projectId, taskId: task.id, typeId: type?.id, description: task.title, billable, ...sessionTimes(day, minutes) });
+    }
     setTitle("");
+    setHours("");
   };
   return (
     <div className="card p-2.5">
-      <input
+      <textarea
         autoFocus
-        className="input w-full"
+        rows={2}
+        className="input w-full resize-y"
         placeholder="What needs doing?"
         aria-label="New task"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter") save();
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            save();
+          }
           if (e.key === "Escape") onDone();
         }}
       />
+      <div className="mt-2 grid grid-cols-3 gap-1 rounded-xl border border-border p-1" role="radiogroup" aria-label="Add to">
+        {COLS.map((c) => (
+          <button key={c.key} type="button" role="radio" aria-checked={column === c.key} onClick={() => setColumn(c.key)}
+            className={`rounded-lg px-2 py-1 text-xs font-medium transition ${column === c.key
+              ? c.key === "done" ? "bg-emerald-600 text-white" : c.key === "ongoing" ? "bg-accent-soft text-accent" : "bg-surface-2 text-text"
+              : "text-muted hover:text-text"}`}>
+            {c.title}
+          </button>
+        ))}
+      </div>
+      {column !== "todo" && (
+        <label className="mt-2 block text-xs text-muted">
+          <span className="mb-1 block font-medium">Hours worked (optional)</span>
+          <span className="flex items-center gap-2">
+            <input
+              className={`input w-28 py-1.5 ${badHours ? "!border-danger" : ""}`}
+              placeholder="e.g. 2 or 1:30"
+              aria-label="Hours worked"
+              value={hours}
+              onChange={(e) => setHours(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && save()}
+            />
+            <span className="min-w-0 flex-1">{badHours ? "Use 2, 1.5 or 1:30." : "Adds this time to the Timesheet."}</span>
+          </span>
+        </label>
+      )}
       <div className="mt-2 flex items-center gap-2">
         <div className="min-w-0 flex-1 rounded-xl border border-border"><ProjectPicker value={projectId} onChange={setProjectId} wide /></div>
-        <button className="btn-primary py-1.5" onClick={save} disabled={!title.trim()}>Add</button>
+        <button className="btn-primary py-1.5" onClick={save} disabled={!title.trim() || badHours}>Add</button>
         <button className="btn-ghost py-1.5" onClick={onDone}>Close</button>
       </div>
-      <p className="mt-1.5 text-xs text-muted">Enter adds it and keeps this box open for the next one.</p>
+      <p className="mt-1.5 text-xs text-muted">Enter adds it and keeps this box open for the next one. Shift+Enter for a new line.</p>
     </div>
   );
+}
+
+/** Where a session of `minutes` goes: today it ends now; on another day it starts at 9:00. */
+function sessionTimes(day: string, minutes: number) {
+  const now = new Date();
+  const dayStart = parseDayKey(day);
+  let start = day === dayKey(now) ? new Date(now.getTime() - minutes * 60_000) : new Date(dayStart.getTime() + 9 * 3_600_000);
+  const latest = new Date(dayStart.getTime() + 24 * 3_600_000 - minutes * 60_000);
+  if (start > latest) start = latest; // keep it on the chosen day
+  if (start < dayStart) start = dayStart;
+  return { start: start.toISOString(), end: new Date(start.getTime() + minutes * 60_000).toISOString() };
 }
 
 const short = (key: string) => parseDayKey(key).toLocaleDateString([], { month: "short", day: "numeric" });

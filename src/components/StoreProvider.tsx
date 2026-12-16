@@ -34,7 +34,7 @@ interface Store {
   /** Replace the list of work types (Settings > Types of work). */
   setWorkTypes: (types: WorkType[]) => void;
   taskById: (id: string | undefined) => Task | undefined;
-  addTask: (t: Pick<Task, "title" | "projectId" | "createdDay">) => Task;
+  addTask: (t: Pick<Task, "title" | "projectId" | "createdDay" | "doneDay" | "ongoingDay">) => Task;
   updateTask: (id: string, patch: Partial<Task>) => void;
   /** Removes the task; its sessions keep their time but lose the link. */
   deleteTask: (id: string) => void;

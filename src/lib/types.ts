@@ -40,6 +40,8 @@ export interface Task {
   createdDay: string;
   /** Day it was marked done; it shows under Done on that day and nowhere after. */
   doneDay?: string;
+  /** Day it was put under Ongoing by hand (added straight to Ongoing), even with no time logged. */
+  ongoingDay?: string;
   updatedAt?: string;
 }
 
