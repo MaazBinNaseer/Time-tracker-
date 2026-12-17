@@ -26,6 +26,16 @@ export function ActivityEditor({ value, onChange, autoFocus }: { value: string; 
     ref.current.setSelectionRange(sel[0], sel[1]);
   }, [value]);
 
+  // When the box opens, start typing at the end (after a prefilled task name, for example).
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (autoFocus && el) {
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   /** Replace the text and put the cursor/selection where it belongs. */
   const apply = (next: string, selStart: number, selEnd = selStart) => {
     pendingSelection.current = [selStart, selEnd];

@@ -99,15 +99,28 @@ function ProjectDayRow({ row, onEdit }: { row: ProjectDay; onEdit: (e: TimeEntry
         <button onClick={() => setOpen((o) => !o)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-expanded={open}>
           <span className="h-9 w-1 shrink-0 rounded-full" style={{ background: color }} />
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className="truncate font-medium" style={{ color: project ? color : undefined }}>
+            <div className="flex min-w-0 items-center gap-2 overflow-hidden">
+              <span className="max-w-[50%] shrink-0 truncate font-medium" style={{ color: project ? color : undefined }}>
                 {project?.name ?? "No project"}
               </span>
-              <CodeBadge code={project?.code} />
-              {rowTypes.map((id) => <span key={id} className="hidden sm:inline-flex"><TypeTag type={types.find((t) => t.id === id)} /></span>)}
-              {row.billableMs > 0 && <BillableBadge partial={row.billableMs < row.ms} />}
-              {rowTasks.map((t) => <TaskTag key={t.id} task={t} day={row.sessions[0]?.day} />)}
-              {row.running && <span className="rounded-full bg-rose-500/10 px-2 py-0.5 text-[11px] font-semibold text-rose-500">Running</span>}
+              <span className="flex shrink-0 items-center gap-2">
+                <CodeBadge code={project?.code} />
+                {rowTypes.map((id) => <span key={id} className="hidden sm:inline-flex"><TypeTag type={types.find((t) => t.id === id)} /></span>)}
+                {row.billableMs > 0 && <BillableBadge partial={row.billableMs < row.ms} />}
+              </span>
+              {row.running && <span className="shrink-0 rounded-full bg-rose-500/10 px-2 py-0.5 text-[11px] font-semibold text-rose-500">Running</span>}
+              {/* One task: its tag (with ✓). Several: one summary chip; click the row to see each session's task. */}
+              {rowTasks.length === 1 && <TaskTag task={rowTasks[0]} day={row.sessions[0]?.day} />}
+              {rowTasks.length > 1 && (() => {
+                const done = rowTasks.filter((t) => t.doneDay).length;
+                return (
+                  <span className="hidden shrink-0 items-center gap-1 rounded-md border border-accent/30 px-1.5 py-0.5 text-[11px] font-medium text-accent sm:inline-flex"
+                    title={rowTasks.map((t) => `${t.doneDay ? "✓" : "•"} ${t.title}`).join("\n")}>
+                    <ListChecks size={12} className="shrink-0" />
+                    {rowTasks.length} tasks{done ? ` · ${done} done` : ""}
+                  </span>
+                );
+              })()}
             </div>
             <div className="truncate text-sm text-muted">{desc || "No description"}</div>
           </div>
@@ -177,7 +190,7 @@ function TaskTag({ task, day }: { task: import("@/lib/types").Task; day?: string
   const { updateTask } = useStore();
   const done = !!task.doneDay;
   return (
-    <span className={`hidden max-w-[220px] items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium sm:inline-flex ${done ? "border-emerald-500/30 text-emerald-600 dark:text-emerald-400" : "border-accent/30 text-accent"}`}>
+    <span className={`hidden min-w-0 max-w-[220px] items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium sm:inline-flex ${done ? "border-emerald-500/30 text-emerald-600 dark:text-emerald-400" : "border-accent/30 text-accent"}`}>
       <ListChecks size={12} className="shrink-0" />
       <span className="truncate">{task.title}</span>
       {done ? (

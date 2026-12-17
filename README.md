@@ -17,6 +17,7 @@ Track what you work on, per project, and see where your time went. Tempo runs as
 
 ### Tasks
 - **Daily task board** with three columns: To Do, Ongoing and Done. Use the arrows to move between days.
+- **Task name in your notes**: picking a task puts its name in bold at the top of the Activity, so it shows on the Timesheet and in reports.
 - **History by date**: when you start or edit a task you worked on before, the entry box shows your earlier notes for it, grouped by day.
 - **Time to finish**: Done cards show the total time logged on the task in work days, where one day is your hours per day from Settings (8 by default). For example 13h shows as "1 day 5h (13h)".
 - **Drag and drop** cards between To Do, Ongoing and Done (on a computer).

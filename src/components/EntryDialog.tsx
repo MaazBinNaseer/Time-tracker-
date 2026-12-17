@@ -65,7 +65,12 @@ function EntryDialog({ req, onClose }: { req: DialogRequest; onClose: () => void
   const [taskId, setTaskId] = useState<string | undefined>(entry?.taskId ?? preset?.taskId);
   // Asked when a session on a task ends: is the task finished, or still ongoing?
   const [finished, setFinished] = useState(false);
-  const [activity, setActivity] = useState(entry?.description ?? preset?.description ?? "");
+  const [activity, setActivity] = useState(
+    entry?.description ?? preset?.description ?? (preset?.taskId ? withTaskHeader("", undefined, taskById(preset.taskId)?.title) : ""),
+  );
+  // Keeps the task's name as a bold first line of the Activity, swapping it when the task changes.
+  const swapHeader = (fromId: string | undefined, toId: string | undefined) =>
+    setActivity((a) => withTaskHeader(a, taskById(fromId)?.title, taskById(toId)?.title));
   const [typeId, setTypeId] = useState<string>(entry ? entryTypeId(entry) : preset?.typeId ?? types[0]?.id ?? entryTypeId({}));
   const billableFor = (t: WorkType | undefined, pid: string | null) =>
     t?.billable === "yes" ? true : t?.billable === "no" ? false : projectById(pid)?.billable ?? false;
@@ -116,7 +121,10 @@ function EntryDialog({ req, onClose }: { req: DialogRequest; onClose: () => void
   };
   const onProject = (id: string | null) => {
     setProjectId(id);
-    if (taskId && taskId !== NEW_TASK && taskById(taskId)?.projectId !== id) setTaskId(undefined); // tasks belong to a project
+    if (taskId && taskId !== NEW_TASK && taskById(taskId)?.projectId !== id) {
+      swapHeader(taskId, undefined);
+      setTaskId(undefined); // tasks belong to a project
+    }
     if (!entry) setBillable(billableFor(types.find((t) => t.id === typeId), id));
   };
   const onProjectFromTask = (id: string | null) => {
@@ -219,8 +227,12 @@ function EntryDialog({ req, onClose }: { req: DialogRequest; onClose: () => void
                 className="input w-full"
                 value={taskId ?? ""}
                 onChange={(e) => {
-                  if (e.target.value === NEW_TASK) return setTaskId(NEW_TASK);
+                  if (e.target.value === NEW_TASK) {
+                    swapHeader(taskId, undefined);
+                    return setTaskId(NEW_TASK);
+                  }
                   const t = taskById(e.target.value || undefined);
+                  swapHeader(taskId, t?.id);
                   setTaskId(t?.id);
                   if (t && t.projectId !== projectId) onProjectFromTask(t.projectId);
                 }}
@@ -390,3 +402,12 @@ const usDate = (key: string) => {
   const [y, m, d] = key.split("-");
   return `${m}/${d}/${y.slice(2)}`;
 };
+
+/** Puts "**Task name**" on the first line of the activity (replacing the old task's line, if any). */
+export function withTaskHeader(activity: string, oldTitle: string | undefined, newTitle: string | undefined): string {
+  let rest = activity;
+  const first = activity.split("\n")[0].trim();
+  if (oldTitle && first === `**${oldTitle}**`) rest = activity.split("\n").slice(1).join("\n");
+  else if (newTitle && first === `**${newTitle}**`) return activity; // already there
+  return newTitle ? `**${newTitle}**\n${rest}` : rest;
+}

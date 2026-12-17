@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Pencil, Play, Plus, Square, Trash2, Undo2 } from "lucide-react";
 import { useEntryDialog } from "@/components/EntryDialog";
 import { ProjectPicker } from "@/components/ProjectPicker";
@@ -237,8 +237,23 @@ function NewTask({ day, initial, onAdd, onDone }: {
     setTitle("");
     setHours("");
   };
+  // Click anywhere outside the box to close it; anything typed is added first, so nothing is lost.
+  const box = useRef<HTMLDivElement>(null);
+  const latest = useRef({ save, onDone, title });
+  latest.current = { save, onDone, title };
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) {
+        if (latest.current.title.trim()) latest.current.save();
+        latest.current.onDone();
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, []);
+
   return (
-    <div className="card p-2.5">
+    <div ref={box} className="card p-2.5">
       <textarea
         autoFocus
         rows={2}
@@ -286,7 +301,7 @@ function NewTask({ day, initial, onAdd, onDone }: {
         <button className="btn-primary py-1.5" onClick={save} disabled={!title.trim() || badHours}>Add</button>
         <button className="btn-ghost py-1.5" onClick={onDone}>Close</button>
       </div>
-      <p className="mt-1.5 text-xs text-muted">Enter adds it and keeps this box open for the next one. Shift+Enter for a new line.</p>
+      <p className="mt-1.5 text-xs text-muted">Enter adds it and keeps the box open for the next one. Click outside or press Esc to close.</p>
     </div>
   );
 }
