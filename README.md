@@ -14,7 +14,7 @@ Track what you work on, per project, and see where your time went. Tempo runs as
 - **Types of work**: Office work, Fieldwork, Travel, Meeting, Admin, Training, Leave and Other. You can rename, recolor, add or remove them.
 - **Forgot-to-stop reminder** when a timer runs longer than a limit you choose (10 hours by default).
 - **Timesheet** page: one row per project per day; click a row to see every session in full.
-- **Daily summary sentence** on each row, in bold (Aptos Narrow when installed): "Finished A and B; still on C", built from your tasks with no AI. Rows without tasks show your notes.
+- **Daily summary sentence** on each row, in IBM Plex Sans Condensed SemiBold: "Finished A and B; still on C", built from your tasks with no AI. Rows without tasks show your notes.
 
 ### Tasks
 - **Daily task board** with three columns: To Do, Ongoing and Done. Use the arrows to move between days.

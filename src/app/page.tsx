@@ -127,7 +127,7 @@ function ProjectDayRow({ row, onEdit }: { row: ProjectDay; onEdit: (e: TimeEntry
             {summary ? (
               <div className="mt-0.5 flex items-start gap-1.5 text-text dark:text-white" style={{ fontFamily: SUMMARY_FONT }}>
                 <Sparkle size={13} className="mt-[3px] shrink-0 text-accent" aria-hidden />
-                <span className="break-words text-[15px] font-bold leading-snug tracking-tight">{summary}</span>
+                <span className="break-words text-[15px] font-semibold leading-snug">{summary}</span>
               </div>
             ) : (
               <div className="truncate text-sm text-muted">No description</div>
@@ -249,5 +249,5 @@ function DayOffTag({ day }: { day: string }) {
   );
 }
 
-/** Aptos Narrow comes with Microsoft Office on Windows; other computers fall back to Arial Narrow or the normal font. */
-const SUMMARY_FONT = '"Aptos Narrow", "Arial Narrow", var(--font-sans, ui-sans-serif), system-ui, sans-serif';
+/** IBM Plex Sans Condensed SemiBold, loaded in app/layout.tsx. */
+const SUMMARY_FONT = 'var(--font-summary), ui-sans-serif, system-ui, sans-serif';
