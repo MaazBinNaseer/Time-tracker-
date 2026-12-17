@@ -84,3 +84,21 @@ export function workTime(ms: number, hoursPerDay = 8): string | undefined {
 export function openTasks(tasks: Task[], projectId: string | null | undefined, keep?: string): Task[] {
   return tasks.filter((t) => t.id === keep || (!t.doneDay && (projectId === undefined || t.projectId === projectId)));
 }
+
+/** "A", "A and B", "A, B and C" */
+const listOf = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+/**
+ * One sentence about a project's day on the Timesheet, built from its tasks (no AI):
+ * "Finished A and B; still on C." Tasks marked done on that day count as finished.
+ * With no tasks it returns `fallback` (the notes).
+ */
+export function daySummary(tasks: Pick<Task, "title" | "doneDay">[], day: string, fallback: string): string {
+  if (!tasks.length) return fallback;
+  const clean = (t: string) => t.trim().replace(/[.;,]+$/, "");
+  const done = tasks.filter((t) => t.doneDay === day).map((t) => clean(t.title));
+  const open = tasks.filter((t) => t.doneDay !== day).map((t) => clean(t.title));
+  if (done.length && open.length) return `Finished ${listOf(done)}; still on ${listOf(open)}.`;
+  if (done.length) return `Finished ${listOf(done)}.`;
+  return `Worked on ${listOf(open)}.`;
+}

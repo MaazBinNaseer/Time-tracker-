@@ -3,7 +3,8 @@
 import { dayKind } from "@/lib/workdays";
 import { toSummary } from "@/lib/richtext";
 import { useMemo, useState } from "react";
-import { Check, ChevronDown, Clock3, ListChecks, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Clock3, ListChecks, Pencil, Play, Plus, Sparkle, Trash2 } from "lucide-react";
+import { daySummary } from "@/lib/tasks";
 import { useEntryDialog } from "@/components/EntryDialog";
 import { BillableBadge, CodeBadge } from "@/components/ProjectPicker";
 import { useNow, useStore } from "@/components/StoreProvider";
@@ -91,13 +92,14 @@ function ProjectDayRow({ row, onEdit }: { row: ProjectDay; onEdit: (e: TimeEntry
   const color = project?.color ?? NO_PROJECT_COLOR;
   const n = row.sessions.length;
   const rowTasks = [...new Set(row.sessions.map((s) => s.entry.taskId).filter(Boolean))].map((id) => taskById(id)).filter((t) => !!t);
-  const desc = row.descriptions.length ? row.descriptions.slice(0, 2).map(toSummary).join(", ") + (row.descriptions.length > 2 ? ` +${row.descriptions.length - 2}` : "") : "";
+  // One bold sentence for the day: built from the tasks, or the notes when there are none.
+  const summary = daySummary(rowTasks, row.sessions[0]?.day ?? "", row.descriptions.map(toSummary).join(" · "));
 
   return (
     <li>
       <div className="group flex items-center gap-3 px-4 py-3">
         <button onClick={() => setOpen((o) => !o)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-expanded={open}>
-          <span className="h-9 w-1 shrink-0 rounded-full" style={{ background: color }} />
+          <span className="min-h-9 w-1 shrink-0 self-stretch rounded-full" style={{ background: color }} />
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-2 overflow-hidden">
               <span className="max-w-[50%] shrink-0 truncate font-medium" style={{ color: project ? color : undefined }}>
@@ -122,7 +124,14 @@ function ProjectDayRow({ row, onEdit }: { row: ProjectDay; onEdit: (e: TimeEntry
                 );
               })()}
             </div>
-            <div className="truncate text-sm text-muted">{desc || "No description"}</div>
+            {summary ? (
+              <div className="mt-0.5 flex items-start gap-1.5 text-text dark:text-white" style={{ fontFamily: SUMMARY_FONT }}>
+                <Sparkle size={13} className="mt-[3px] shrink-0 text-accent" aria-hidden />
+                <span className="break-words text-[15px] font-bold leading-snug tracking-tight">{summary}</span>
+              </div>
+            ) : (
+              <div className="truncate text-sm text-muted">No description</div>
+            )}
           </div>
           <span className="hidden items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1 text-xs font-medium text-muted sm:flex">
             {n} {n === 1 ? "session" : "sessions"}
@@ -239,3 +248,6 @@ function DayOffTag({ day }: { day: string }) {
     </span>
   );
 }
+
+/** Aptos Narrow comes with Microsoft Office on Windows; other computers fall back to Arial Narrow or the normal font. */
+const SUMMARY_FONT = '"Aptos Narrow", "Arial Narrow", var(--font-sans, ui-sans-serif), system-ui, sans-serif';

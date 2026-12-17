@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { boardFor, workTime } from "../src/lib/tasks.ts";
+import { boardFor, daySummary, workTime } from "../src/lib/tasks.ts";
 import type { Task, TimeEntry } from "../src/lib/types.ts";
 
 const at = (day: number, h: number) => new Date(2026, 11, day, h).toISOString(); // December 2026, local time
@@ -62,4 +62,16 @@ test("time on a task is shown in work days of 8 hours", () => {
   assert.equal(workTime(13 * h), "1 day 5h (13h)");
   assert.equal(workTime(27.5 * h), "3 days 3h 30m (27h 30m)");
   assert.equal(workTime(12 * h, 6), "2 days (12h)"); // follows Settings' hours per day
+});
+
+test("the Timesheet day summary lists finished and open tasks", () => {
+  const d = "2026-12-17";
+  assert.equal(daySummary([], d, "notes"), "notes");
+  assert.equal(daySummary([{ title: "A", doneDay: d }], d, ""), "Finished A.");
+  assert.equal(daySummary([{ title: "A" }, { title: "B." }], d, ""), "Worked on A and B.");
+  assert.equal(
+    daySummary([{ title: "A", doneDay: d }, { title: "B", doneDay: d }, { title: "C", doneDay: d }, { title: "D" }], d, ""),
+    "Finished A, B and C; still on D.",
+  );
+  assert.equal(daySummary([{ title: "A", doneDay: "2026-12-18" }], d, ""), "Worked on A."); // done on a later day
 });
