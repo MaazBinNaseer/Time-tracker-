@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { boardFor, daysToFinish } from "../src/lib/tasks.ts";
+import { boardFor, workTime } from "../src/lib/tasks.ts";
 import type { Task, TimeEntry } from "../src/lib/types.ts";
 
 const at = (day: number, h: number) => new Date(2026, 11, day, h).toISOString(); // December 2026, local time
@@ -54,12 +54,12 @@ test("a task added straight to Ongoing stays there that day, then carries over",
   assert.equal(wed.todo[0].since, "2026-12-15");
 });
 
-test("days to finish counts both the first and last day", () => {
-  const tasks = [task("a", "2026-12-10", "2026-12-16"), task("b", "2026-12-16", "2026-12-16")];
-  const now = new Date(at(16, 18));
-  const b = boardFor("2026-12-16", tasks, [session("a", 14, 9, 12)], now);
-  const a = b.done.find((i) => i.task.id === "a")!;
-  assert.equal(a.startDay, "2026-12-14"); // first day time was logged, not the day it was added
-  assert.equal(daysToFinish(a), 3);
-  assert.equal(daysToFinish(b.done.find((i) => i.task.id === "b")!), 1);
+test("time on a task is shown in work days of 8 hours", () => {
+  const h = 3_600_000;
+  assert.equal(workTime(0), undefined);
+  assert.equal(workTime(5 * h), "5h");
+  assert.equal(workTime(8 * h), "1 day (8h)");
+  assert.equal(workTime(13 * h), "1 day 5h (13h)");
+  assert.equal(workTime(27.5 * h), "3 days 3h 30m (27h 30m)");
+  assert.equal(workTime(12 * h, 6), "2 days (12h)"); // follows Settings' hours per day
 });

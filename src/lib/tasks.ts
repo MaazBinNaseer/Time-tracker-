@@ -62,12 +62,22 @@ export function boardFor(day: string, tasks: Task[], entries: TimeEntry[], now: 
   return board;
 }
 
-/** Calendar days from starting a task to finishing it, both days counted (same day = 1). */
-export function daysToFinish(item: BoardItem): number | undefined {
-  const done = item.task.doneDay;
-  if (!done) return undefined;
-  const ms = Date.parse(done + "T12:00:00") - Date.parse(item.startDay + "T12:00:00");
-  return Math.max(1, Math.round(ms / 86_400_000) + 1);
+/**
+ * Time spent on a task, written in work days: every `hoursPerDay` hours (8 by default) counts as
+ * one day. 13h -> "1 day 5h (13h)", 5h -> "5h", 0 -> undefined (no time logged).
+ */
+export function workTime(ms: number, hoursPerDay = 8): string | undefined {
+  const mins = Math.round(ms / 60_000);
+  if (mins <= 0) return undefined;
+  const hm = (m: number) => {
+    const h = Math.floor(m / 60), r = m % 60;
+    return h && r ? `${h}h ${r}m` : h ? `${h}h` : `${r}m`;
+  };
+  const perDay = Math.round(hoursPerDay * 60);
+  const days = Math.floor(mins / perDay);
+  if (!days) return hm(mins);
+  const rest = mins - days * perDay;
+  return `${days} ${days === 1 ? "day" : "days"}${rest ? ` ${hm(rest)}` : ""} (${hm(mins)})`;
 }
 
 /** Tasks you could log time on: not done yet (plus `keep`, the one already chosen). */

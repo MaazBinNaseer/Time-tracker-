@@ -5,7 +5,8 @@ import { Check, ChevronLeft, ChevronRight, Pencil, Play, Plus, Square, Trash2, U
 import { useEntryDialog } from "@/components/EntryDialog";
 import { ProjectPicker } from "@/components/ProjectPicker";
 import { useNow, useStore } from "@/components/StoreProvider";
-import { boardFor, daysToFinish, type BoardItem } from "@/lib/tasks";
+import { boardFor, workTime, type BoardItem } from "@/lib/tasks";
+import { DEFAULT_HOURS_PER_DAY } from "@/lib/workdays";
 import { addDays, dayKey, formatClock, formatHM, parseDayKey, parseHours } from "@/lib/time";
 import { NO_PROJECT_COLOR, workTypesOf, type Task } from "@/lib/types";
 
@@ -113,7 +114,8 @@ function Column({ title, count, tone, onDrop, children }: { title: string; count
 }
 
 function Card({ item, kind, day }: { item: BoardItem; kind: "todo" | "ongoing" | "done"; day: string }) {
-  const { projectById, running, updateTask, deleteTask } = useStore();
+  const { data, projectById, running, updateTask, deleteTask } = useStore();
+  const hoursPerDay = data.settings?.hoursPerDay ?? DEFAULT_HOURS_PER_DAY;
   const openDialog = useEntryDialog();
   const now = useNow();
   const { task } = item;
@@ -148,15 +150,15 @@ function Card({ item, kind, day }: { item: BoardItem; kind: "todo" | "ongoing" |
             <button className="btn-ghost p-1 hover:text-danger" title="Delete" onClick={remove}><Trash2 size={12} /></button>
           </span>
         </div>
-        {kind === "done" && (() => {
-          const n = daysToFinish(item)!;
-          return (
-            <span className="mt-1 inline-block rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400"
-              title={`${short(item.startDay)} to ${short(task.doneDay!)}, both days counted`}>
-              {n === 1 ? "Finished in 1 day" : `Took ${n} days · ${short(item.startDay)} – ${short(task.doneDay!)}`}
-            </span>
-          );
-        })()}
+        {kind === "done" && (
+          <span className="mt-1 inline-block rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400"
+            title={`All the time logged on this task; ${hoursPerDay}h counts as one work day (Settings → Work week)`}>
+            {(() => {
+              const t = workTime(item.totalMs, hoursPerDay);
+              return t ? `Took ${t}` : "No time logged";
+            })()}
+          </span>
+        )}
         {kind === "todo" && item.since && (
           <span className="mt-1 inline-block rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">Ongoing since {short(item.since)}</span>
         )}
