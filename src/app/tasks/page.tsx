@@ -5,7 +5,7 @@ import { Check, ChevronLeft, ChevronRight, Pencil, Play, Plus, Square, Trash2, U
 import { useEntryDialog } from "@/components/EntryDialog";
 import { ProjectPicker } from "@/components/ProjectPicker";
 import { useNow, useStore } from "@/components/StoreProvider";
-import { boardFor, type BoardItem } from "@/lib/tasks";
+import { boardFor, daysToFinish, type BoardItem } from "@/lib/tasks";
 import { addDays, dayKey, formatClock, formatHM, parseDayKey, parseHours } from "@/lib/time";
 import { NO_PROJECT_COLOR, workTypesOf, type Task } from "@/lib/types";
 
@@ -15,7 +15,7 @@ import { NO_PROJECT_COLOR, workTypesOf, type Task } from "@/lib/types";
  * moves the task along (see lib/tasks.ts).
  */
 export default function TasksPage() {
-  const { data, addTask } = useStore();
+  const { data, addTask, updateTask } = useStore();
   const now = useNow();
   const today = dayKey(now);
   const [day, setDay] = useState(today);
@@ -25,6 +25,25 @@ export default function TasksPage() {
   const date = parseDayKey(day);
   const label = date.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: date.getFullYear() === now.getFullYear() ? undefined : "numeric" });
   const step = (n: number) => setDay(dayKey(addDays(date, n)));
+  const [notice, setNotice] = useState("");
+
+  // Dragging a card to another column. Ongoing/Done are saved as "on this day" marks; a task with
+  // time logged on this day is Ongoing because of that time, so it can't be dragged back to To Do.
+  const move = (id: string, to: Col) => {
+    const item = [...board.todo, ...board.ongoing, ...board.done].find((it) => it.task.id === id);
+    if (!item) return;
+    const { task } = item;
+    const undone = task.doneDay === day ? { doneDay: undefined } : {};
+    if (to === "done") updateTask(id, { doneDay: day });
+    else if (to === "ongoing") updateTask(id, { ...undone, ongoingDay: day });
+    else {
+      updateTask(id, { ...undone, ...(task.ongoingDay === day && { ongoingDay: undefined }) });
+      if (item.dayMs > 0 || item.running) {
+        setNotice(`"${task.title}" has time logged on this day, so it stays in Ongoing. Delete or move that time on the Timesheet to make it a To Do again.`);
+        setTimeout(() => setNotice(""), 6000);
+      }
+    }
+  };
 
   return (
     <div>
@@ -37,9 +56,12 @@ export default function TasksPage() {
         <button className="btn-ghost text-accent" onClick={() => setAdding("todo")}><Plus size={16} /> Add task</button>
       </div>
 
+      {notice && (
+        <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-sm text-amber-700 dark:text-amber-300" role="status">{notice}</div>
+      )}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
         {COLS.map(({ key, title, tone }) => (
-          <Column key={key} title={title} count={board[key].length} tone={tone}>
+          <Column key={key} title={title} count={board[key].length} tone={tone} onDrop={(id) => move(id, key)}>
             {adding === key && <NewTask day={day} initial={key} onDone={() => setAdding(null)} onAdd={addTask} />}
             {board[key].map((it) => <Card key={it.task.id} item={it} kind={key} day={day} />)}
             {adding !== key && (
@@ -53,20 +75,39 @@ export default function TasksPage() {
 }
 
 type Col = "todo" | "ongoing" | "done";
+const DRAG_TYPE = "application/x-tempo-task";
 const COLS: { key: Col; title: string; tone: "muted" | "accent" | "done" }[] = [
   { key: "todo", title: "To Do", tone: "muted" },
   { key: "ongoing", title: "Ongoing", tone: "accent" },
   { key: "done", title: "Done", tone: "done" },
 ];
 
-function Column({ title, count, tone, children }: { title: string; count: number; tone: "muted" | "accent" | "done"; children: React.ReactNode }) {
-  const line = tone === "accent" ? "border-accent text-accent" : tone === "done" ? "border-emerald-500 text-emerald-600 dark:text-emerald-400" : "border-border text-muted";
+function Column({ title, count, tone, onDrop, children }: { title: string; count: number; tone: "muted" | "accent" | "done"; onDrop: (taskId: string) => void; children: React.ReactNode }) {
+  const [over, setOver] = useState(0); // counter, because dragenter/leave also fire for the cards inside
+  const line = tone === "accent" ? "border-amber-500 text-amber-600 dark:text-amber-400" : tone === "done" ? "border-emerald-500 text-emerald-600 dark:text-emerald-400" : "border-border text-muted";
   return (
-    <section className="min-w-0">
+    <section
+      className={`min-w-0 rounded-2xl transition ${over ? "bg-accent-soft/40 outline-2 outline-offset-4 outline-dashed outline-accent/50" : ""}`}
+      onDragEnter={(e) => e.dataTransfer.types.includes(DRAG_TYPE) && setOver((n) => n + 1)}
+      onDragLeave={(e) => e.dataTransfer.types.includes(DRAG_TYPE) && setOver((n) => Math.max(0, n - 1))}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+      }}
+      onDrop={(e) => {
+        const id = e.dataTransfer.getData(DRAG_TYPE);
+        setOver(0);
+        if (id) {
+          e.preventDefault();
+          onDrop(id);
+        }
+      }}
+    >
       <h2 className={`mb-3 flex items-center gap-2 border-b-2 pb-2 text-xs font-semibold uppercase tracking-wider ${line}`}>
         {title} <span className="font-medium text-muted">{count}</span>
       </h2>
-      <div className="flex flex-col gap-2.5">{children}</div>
+      <div className="flex min-h-24 flex-col gap-2.5">{children}</div>
     </section>
   );
 }
@@ -89,7 +130,14 @@ function Card({ item, kind, day }: { item: BoardItem; kind: "todo" | "ongoing" |
   const remove = () => confirm(`Delete "${task.title}"? The time you logged on it is kept.`) && deleteTask(task.id);
 
   return (
-    <div className={`card group flex items-center gap-3 px-3.5 py-3 ${item.running ? "!border-rose-500" : ""}`}>
+    <div
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.setData(DRAG_TYPE, task.id);
+        e.dataTransfer.effectAllowed = "move";
+      }}
+      className={`card group flex cursor-grab items-center gap-3 px-3.5 py-3 active:cursor-grabbing ${item.running ? "!border-rose-500" : ""}`}
+    >
       <span className="mt-2 h-2 w-2 shrink-0 rounded-full" style={{ background: color }} />
       <div className="min-w-0 flex-1">
         <div className="whitespace-pre-wrap break-words font-medium leading-snug">{task.title}</div>
@@ -100,6 +148,15 @@ function Card({ item, kind, day }: { item: BoardItem; kind: "todo" | "ongoing" |
             <button className="btn-ghost p-1 hover:text-danger" title="Delete" onClick={remove}><Trash2 size={12} /></button>
           </span>
         </div>
+        {kind === "done" && (() => {
+          const n = daysToFinish(item)!;
+          return (
+            <span className="mt-1 inline-block rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400"
+              title={`${short(item.startDay)} to ${short(task.doneDay!)}, both days counted`}>
+              {n === 1 ? "Finished in 1 day" : `Took ${n} days · ${short(item.startDay)} – ${short(task.doneDay!)}`}
+            </span>
+          );
+        })()}
         {kind === "todo" && item.since && (
           <span className="mt-1 inline-block rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">Ongoing since {short(item.since)}</span>
         )}
@@ -200,7 +257,7 @@ function NewTask({ day, initial, onAdd, onDone }: {
         {COLS.map((c) => (
           <button key={c.key} type="button" role="radio" aria-checked={column === c.key} onClick={() => setColumn(c.key)}
             className={`rounded-lg px-2 py-1 text-xs font-medium transition ${column === c.key
-              ? c.key === "done" ? "bg-emerald-600 text-white" : c.key === "ongoing" ? "bg-accent-soft text-accent" : "bg-surface-2 text-text"
+              ? c.key === "done" ? "bg-emerald-600 text-white" : c.key === "ongoing" ? "bg-amber-500 text-white" : "bg-surface-2 text-text"
               : "text-muted hover:text-text"}`}>
             {c.title}
           </button>

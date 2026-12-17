@@ -1,12 +1,13 @@
 "use client";
 
 import { createContext, useCallback, useContext, useState } from "react";
-import { Check, Play, Square, X } from "lucide-react";
+import { Check, History, Play, Square, X } from "lucide-react";
 import { dayKey, formatHM, parseHours } from "@/lib/time";
 import { openTasks } from "@/lib/tasks";
 import { toPlain } from "@/lib/richtext";
 import { entryTypeId, workTypesOf, type TimeEntry, type WorkType } from "@/lib/types";
 import { ActivityEditor } from "./ActivityEditor";
+import { RichText } from "./RichText";
 import { ProjectPicker } from "./ProjectPicker";
 import { useStore } from "./StoreProvider";
 
@@ -148,6 +149,20 @@ function EntryDialog({ req, onClose }: { req: DialogRequest; onClose: () => void
     req.mode === "start" ? (live ? "Start timer" : "Save entry") : req.mode === "stop" ? "Stop & save" : "Save";
 
   // "Is the task finished?" only makes sense when a session on an unfinished task ends.
+  // Notes from the other sessions on this task, one group per day, so you can see what you did before.
+  const history: [string, TimeEntry[]][] = [];
+  if (task) {
+    const others = data.entries
+      .filter((e) => e.taskId === task.id && e.id !== entry?.id)
+      .sort((a, b) => a.start.localeCompare(b.start));
+    for (const e of others) {
+      const d = dayKey(new Date(e.start));
+      const last = history[history.length - 1];
+      if (last && last[0] === d) last[1].push(e);
+      else history.push([d, [e]]);
+    }
+  }
+
   const askDone = (newTask || (!!task && !task.doneDay)) && !live;
   const taskTitle = newTask ? toPlain(activity).split("\n").map((l) => l.trim()).find(Boolean)?.slice(0, 120) : task?.title;
 
@@ -199,8 +214,7 @@ function EntryDialog({ req, onClose }: { req: DialogRequest; onClose: () => void
             </Field>
           </div>
 
-          {(
-            <Field label="Task (optional)">
+          <Field label="Task (optional)">
               <select
                 className="input w-full"
                 value={taskId ?? ""}
@@ -222,9 +236,25 @@ function EntryDialog({ req, onClose }: { req: DialogRequest; onClose: () => void
                 ))}
               </select>
             </Field>
+
+          {history.length > 0 && (
+            <div>
+              <div className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-muted"><History size={13} /> History · {task!.title}</div>
+              <div className="max-h-48 space-y-3 overflow-y-auto rounded-xl border border-border bg-surface-2/50 px-3.5 py-3 text-sm">
+                {history.map(([d, items]) => (
+                  <div key={d}>
+                    <div className="mb-1 text-xs font-semibold text-text">{usDate(d)}</div>
+                    {items.map((e) =>
+                      e.description.trim() ? <RichText key={e.id} text={e.description.trim()} className="text-muted" /> : null,
+                    )}
+                    {items.every((e) => !e.description.trim()) && <div className="text-xs text-muted">No notes</div>}
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
 
-          <Field label="Activity">
+          <Field label={history.length > 0 && date ? `Activity · ${usDate(date)}` : "Activity"}>
             <ActivityEditor value={activity} onChange={setActivity} autoFocus />
           </Field>
 
@@ -354,3 +384,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 const NEW_TASK = "__new__";
+
+/** "2026-12-14" -> "12/14/26" */
+const usDate = (key: string) => {
+  const [y, m, d] = key.split("-");
+  return `${m}/${d}/${y.slice(2)}`;
+};

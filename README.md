@@ -17,6 +17,9 @@ Track what you work on, per project, and see where your time went. Tempo runs as
 
 ### Tasks
 - **Daily task board** with three columns: To Do, Ongoing and Done. Use the arrows to move between days.
+- **History by date**: when you start or edit a task you worked on before, the entry box shows your earlier notes for it, grouped by day.
+- **Days to finish**: Done cards show how many days a task took, from the first day you worked on it to the day you finished.
+- **Drag and drop** cards between To Do, Ongoing and Done (on a computer).
 - **Add a task to any column**, so you can also note things that are already under way or already finished. For Ongoing or Done you can type the hours worked, and they're saved to the Timesheet too. Long task names wrap so you can read them in full.
 - **Turn any session into a task**: in the entry box, pick "New task from this activity" under Task.
 - **Start a task with ▶**: it opens the same box as the Timesheet with the project and task filled in.

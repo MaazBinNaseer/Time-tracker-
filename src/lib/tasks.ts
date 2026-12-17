@@ -22,6 +22,8 @@ export interface BoardItem {
   running: boolean;
   /** First day any time was logged on it, if before the shown day ("Ongoing since ..."). */
   since?: string;
+  /** Day work on it began: first day with time logged or put under Ongoing, else the day it was added. */
+  startDay: string;
 }
 
 export interface Board {
@@ -48,7 +50,7 @@ export function boardFor(day: string, tasks: Task[], entries: TimeEntry[], now: 
     const totalMs = [...days.values()].reduce((s, ms) => s + ms, 0);
     const isRunning = running.has(task.id) && day === today;
     const first = [...days.keys(), ...(task.ongoingDay ? [task.ongoingDay] : [])].sort()[0];
-    const item: BoardItem = { task, dayMs, totalMs, running: isRunning, since: first && first < day ? first : undefined };
+    const item: BoardItem = { task, dayMs, totalMs, running: isRunning, since: first && first < day ? first : undefined, startDay: first && first < task.createdDay ? first : first ?? task.createdDay };
     if (task.doneDay === day) board.done.push(item);
     else if (task.createdDay > day || (task.doneDay && task.doneDay < day)) continue; // not on this day's page
     else if (dayMs > 0 || isRunning || task.ongoingDay === day) board.ongoing.push(item);
@@ -58,6 +60,14 @@ export function boardFor(day: string, tasks: Task[], entries: TimeEntry[], now: 
   board.ongoing.sort((a, b) => Number(b.running) - Number(a.running) || b.dayMs - a.dayMs);
   board.done.sort((a, b) => b.dayMs - a.dayMs);
   return board;
+}
+
+/** Calendar days from starting a task to finishing it, both days counted (same day = 1). */
+export function daysToFinish(item: BoardItem): number | undefined {
+  const done = item.task.doneDay;
+  if (!done) return undefined;
+  const ms = Date.parse(done + "T12:00:00") - Date.parse(item.startDay + "T12:00:00");
+  return Math.max(1, Math.round(ms / 86_400_000) + 1);
 }
 
 /** Tasks you could log time on: not done yet (plus `keep`, the one already chosen). */
