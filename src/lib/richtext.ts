@@ -2,6 +2,7 @@
  * Activity text can carry a little formatting, typed as plain characters so it stays readable
  * everywhere (CSV, copy as text, other apps):
  *   **bold**      - bullet      1. numbered      [ ] to do      [x] done
+ *   # heading     > quote       --- divider     (headings, quotes and dividers come from Discussion notes)
  * This file reads that format; components/RichText.tsx draws it.
  */
 
@@ -10,14 +11,25 @@ export type Line =
   | { kind: "blank" }
   | { kind: "bullet"; text: string }
   | { kind: "number"; n: number; text: string }
-  | { kind: "check"; done: boolean; text: string };
+  | { kind: "check"; done: boolean; text: string }
+  | { kind: "heading"; text: string }
+  | { kind: "quote"; text: string }
+  | { kind: "divider" };
 
 const CHECK = /^\s*(?:[-*•]\s+)?\[( |x|X)\]\s?(.*)$/;
 const BULLET = /^\s*[-*•]\s+(.*)$/;
 const NUMBER = /^\s*(\d+)[.)]\s+(.*)$/;
+const HEADING = /^#{1,3}\s+(.*)$/;
+const QUOTE = /^>\s?(.*)$/;
+const DIVIDER = /^\s*(?:---+|___+)\s*$/;
 
 export function parseLine(raw: string): Line {
-  let m = CHECK.exec(raw);
+  if (DIVIDER.test(raw)) return { kind: "divider" };
+  let m = HEADING.exec(raw);
+  if (m) return { kind: "heading", text: m[1] };
+  m = QUOTE.exec(raw);
+  if (m) return { kind: "quote", text: m[1] };
+  m = CHECK.exec(raw);
   if (m) return { kind: "check", done: m[1] !== " ", text: m[2] };
   m = BULLET.exec(raw);
   if (m) return { kind: "bullet", text: m[1] };
@@ -38,6 +50,8 @@ export function toPlain(text: string): string {
   return parseLines(text)
     .map((l) => {
       if (l.kind === "blank") return "";
+      if (l.kind === "divider") return "—";
+      if (l.kind === "heading" || l.kind === "quote") return stripBold(l.text);
       if (l.kind === "check") return `${l.done ? "☑" : "☐"} ${stripBold(l.text)}`;
       if (l.kind === "bullet") return `• ${stripBold(l.text)}`;
       if (l.kind === "number") return `${l.n}. ${stripBold(l.text)}`;

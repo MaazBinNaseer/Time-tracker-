@@ -14,7 +14,8 @@ Track what you work on, per project, and see where your time went. Tempo runs as
 - **Types of work**: Office work, Fieldwork, Travel, Meeting, Admin, Training, Leave and Other. You can rename, recolor, add or remove them.
 - **Forgot-to-stop reminder** when a timer runs longer than a limit you choose (10 hours by default).
 - **Timesheet** page: one row per project per day; click a row to see every session in full.
-- **Daily summary sentence** on each row, in IBM Plex Sans Condensed SemiBold: "Finished A and B; still on C", built from your tasks with no AI. Rows without tasks show your notes.
+- **Daily summary** on each row, in IBM Plex Sans Condensed SemiBold: a green "DONE" line and an amber "STILL ON" line listing that day's tasks in the order you worked on them, built with no AI. Rows without tasks show your notes.
+- **No gaps between sessions**: a new session starts exactly where the last one ended (if that was in the last 10 minutes), so switching tasks doesn't lose a minute each time.
 
 ### Tasks
 - **Daily task board** with three columns: To Do, Ongoing and Done. Use the arrows to move between days.
@@ -29,6 +30,14 @@ Track what you work on, per project, and see where your time went. Tempo runs as
   A ✓ on a task tag in the Timesheet also marks it done.
 - **Carry-over**: unfinished tasks show up in To Do on the following days with an "Ongoing since" tag. Done tasks stay on the day you finished them.
 - Each person has their own private board.
+
+### Discussion
+- **Meeting notes and scratch notes** as cards in two columns, like the Tasks board. Notes aren't linked to your hours; each card shows the date and time it happened, the project and who was there.
+- **Click a card** to open it out and read everything (checkboxes can be ticked right there). **Edit** opens the note in a side panel, laid out like a Notion page.
+- **Notion-style writing**: type **/** at the start of a line for headings, bullet or numbered lists, to-do checkboxes, quotes and dividers, or use the toolbar. Bold with Ctrl + B.
+- **Properties**: type, date and time, project, people, plus your own (e.g. Location).
+- **Customize** each card from its ⋯ menu: pin to top, duplicate, move to the other column, change its color, or delete it. You can also drag cards between the columns.
+- **Filters and search**: all, this week, this month, pinned, a project, and a search box.
 
 ### Search
 - **Search everything you logged**: activity notes, task names, project names and codes, and types of work. Open it with the Search button in the sidebar (the magnifier at the top on a phone) or Ctrl + K.

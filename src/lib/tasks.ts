@@ -93,6 +93,18 @@ const listOf = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -
  * "Finished A and B; still on C." Tasks marked done on that day count as finished.
  * With no tasks it returns `fallback` (the notes).
  */
+/**
+ * The Timesheet row's summary, split by status: tasks finished on `day` and tasks still going.
+ * Keeps the order given (the row passes them oldest first). Titles lose a trailing "." or ",".
+ */
+export function taskGroups(tasks: Pick<Task, "title" | "doneDay">[], day: string): { done: string[]; open: string[] } {
+  const clean = (t: string) => t.trim().replace(/[.;,]+$/, "");
+  return {
+    done: tasks.filter((t) => t.doneDay === day).map((t) => clean(t.title)),
+    open: tasks.filter((t) => t.doneDay !== day).map((t) => clean(t.title)),
+  };
+}
+
 export function daySummary(tasks: Pick<Task, "title" | "doneDay">[], day: string, fallback: string): string {
   if (!tasks.length) return fallback;
   const clean = (t: string) => t.trim().replace(/[.;,]+$/, "");

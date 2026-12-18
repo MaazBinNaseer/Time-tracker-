@@ -45,6 +45,30 @@ export interface Task {
   updatedAt?: string;
 }
 
+/**
+ * A note on the Discussion page: meeting notes or scratch notes. Not linked to any hours;
+ * it only records when the meeting or thought happened.
+ */
+export interface Note {
+  id: string;
+  kind: "meeting" | "scratch";
+  title: string;
+  /** When it happened (ISO timestamp). */
+  at: string;
+  projectId?: string | null;
+  /** Who was there (meetings). */
+  people?: string[];
+  /** Your own extra fields, e.g. { name: "Location", value: "Room 2" }. */
+  props?: { name: string; value: string }[];
+  /** The note itself, in the same simple format as the Activity box (lib/richtext.ts). */
+  body: string;
+  pinned?: boolean;
+  /** Card color (hex); missing = the column's color. */
+  color?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
 /** Everything the app stores. Saved and loaded as one JSON document. */
 export interface AppData {
   version: 1;
@@ -54,6 +78,8 @@ export interface AppData {
   workTypes?: WorkType[];
   /** Your tasks (Tasks page). Missing until you add the first one. */
   tasks?: Task[];
+  /** Your Discussion notes. Missing until you add the first one. */
+  notes?: Note[];
   /** ids of deleted projects/entries -> when, so a merge doesn't bring them back */
   deleted?: Record<string, string>;
   settings?: Settings;

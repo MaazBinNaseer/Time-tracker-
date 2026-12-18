@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { detectStorage, logout, type SessionUser, type StorageAdapter } from "@/lib/storage";
 import { mergeData, sameContent, stampChanges } from "@/lib/merge";
 import { FolderReconnect, LoginScreen } from "./LoginScreen";
-import { emptyData, PROJECT_COLORS, type AppData, type Project, type Settings, type Task, type TimeEntry, type WorkType } from "@/lib/types";
+import { emptyData, PROJECT_COLORS, type AppData, type Project, type Note, type Settings, type Task, type TimeEntry, type WorkType } from "@/lib/types";
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 
@@ -38,6 +38,9 @@ interface Store {
   updateTask: (id: string, patch: Partial<Task>) => void;
   /** Removes the task; its sessions keep their time but lose the link. */
   deleteTask: (id: string) => void;
+  addNote: (n: Omit<Note, "id" | "createdAt">) => Note;
+  updateNote: (id: string, patch: Partial<Note>) => void;
+  deleteNote: (id: string) => void;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -243,6 +246,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           tasks: (d.tasks ?? []).filter((t) => t.id !== id),
           entries: d.entries.map((e) => (e.taskId === id ? { ...e, taskId: undefined } : e)),
         })),
+      addNote: (n) => {
+        const note: Note = { id: uid(), createdAt: new Date().toISOString(), ...n };
+        mutate((d) => ({ ...d, notes: [...(d.notes ?? []), note] }));
+        return note;
+      },
+      updateNote: (id, patch) =>
+        mutate((d) => ({ ...d, notes: (d.notes ?? []).map((n) => (n.id === id ? { ...n, ...patch } : n)) })),
+      deleteNote: (id) => mutate((d) => ({ ...d, notes: (d.notes ?? []).filter((n) => n.id !== id) })),
     };
   }, [data, ready, adapter, user, saveState, running, mutate]);
 

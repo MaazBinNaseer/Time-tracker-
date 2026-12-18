@@ -4,7 +4,7 @@ import { dayKind } from "@/lib/workdays";
 import { toSummary } from "@/lib/richtext";
 import { useMemo, useState } from "react";
 import { Check, ChevronDown, Clock3, ListChecks, Pencil, Play, Plus, Sparkle, Trash2 } from "lucide-react";
-import { daySummary } from "@/lib/tasks";
+import { taskGroups } from "@/lib/tasks";
 import { useEntryDialog } from "@/components/EntryDialog";
 import { BillableBadge, CodeBadge } from "@/components/ProjectPicker";
 import { useNow, useStore } from "@/components/StoreProvider";
@@ -91,9 +91,12 @@ function ProjectDayRow({ row, onEdit }: { row: ProjectDay; onEdit: (e: TimeEntry
   const project = projectById(row.projectId);
   const color = project?.color ?? NO_PROJECT_COLOR;
   const n = row.sessions.length;
-  const rowTasks = [...new Set(row.sessions.map((s) => s.entry.taskId).filter(Boolean))].map((id) => taskById(id)).filter((t) => !!t);
-  // One bold sentence for the day: built from the tasks, or the notes when there are none.
-  const summary = daySummary(rowTasks, row.sessions[0]?.day ?? "", row.descriptions.map(toSummary).join(" · "));
+  // Tasks in the order you worked on them (oldest session first).
+  const oldestFirst = [...row.sessions].sort((a, b) => (a.entry.start < b.entry.start ? -1 : 1));
+  const rowTasks = [...new Set(oldestFirst.map((s) => s.entry.taskId).filter(Boolean))].map((id) => taskById(id)).filter((t) => !!t);
+  // The day's summary: a "Done" line and a "Still on" line from the tasks, or the notes when there are none.
+  const groups = taskGroups(rowTasks, row.sessions[0]?.day ?? "");
+  const summary = rowTasks.length ? "" : row.descriptions.map(toSummary).join(" · ");
 
   return (
     <li>
@@ -124,7 +127,12 @@ function ProjectDayRow({ row, onEdit }: { row: ProjectDay; onEdit: (e: TimeEntry
                 );
               })()}
             </div>
-            {summary ? (
+            {rowTasks.length > 0 ? (
+              <div className="mt-1 space-y-1 text-[15px] font-semibold leading-snug text-text dark:text-white" style={{ fontFamily: SUMMARY_FONT }}>
+                {groups.done.length > 0 && <StatusLine label={`Done ${groups.done.length}`} tone="done" items={groups.done} />}
+                {groups.open.length > 0 && <StatusLine label="Still on" tone="open" items={groups.open} />}
+              </div>
+            ) : summary ? (
               <div className="mt-0.5 flex items-start gap-1.5 text-text dark:text-white" style={{ fontFamily: SUMMARY_FONT }}>
                 <Sparkle size={13} className="mt-[3px] shrink-0 text-accent" aria-hidden />
                 <span className="break-words text-[15px] font-semibold leading-snug">{summary}</span>
@@ -250,4 +258,15 @@ function DayOffTag({ day }: { day: string }) {
 }
 
 /** IBM Plex Sans Condensed SemiBold, loaded in app/layout.tsx. */
+/** One line of the day summary: a small colored label, then the task names separated by dots. */
+function StatusLine({ label, tone, items }: { label: string; tone: "done" | "open"; items: string[] }) {
+  const pill = tone === "done" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-amber-500/15 text-amber-600 dark:text-amber-400";
+  return (
+    <div className="break-words">
+      <span className={`mr-2 inline-block rounded px-1.5 py-px align-[1px] font-sans text-[10.5px] font-bold uppercase tracking-wide ${pill}`}>{label}</span>
+      {items.map((t, i) => <span key={i}>{i > 0 && <span className="mx-1.5 text-muted">·</span>}{t}</span>)}
+    </div>
+  );
+}
+
 const SUMMARY_FONT = 'var(--font-summary), ui-sans-serif, system-ui, sans-serif';

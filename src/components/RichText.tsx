@@ -18,7 +18,10 @@ function Inline({ text }: { text: string }) {
 type Block =
   | { kind: "p"; lines: { line: Line; i: number }[] }
   | { kind: "ul" | "ol" | "checks"; lines: { line: Line; i: number }[] }
-  | { kind: "gap" };
+  | { kind: "gap" }
+  | { kind: "h"; text: string }
+  | { kind: "quote"; lines: { line: Line; i: number }[] }
+  | { kind: "hr" };
 
 /**
  * Shows Activity text with its formatting: bold, bullet and numbered lists, and checkboxes.
@@ -27,6 +30,14 @@ type Block =
 export function RichText({ text, onToggle, className = "" }: { text: string; onToggle?: (line: number) => void; className?: string }) {
   const blocks: Block[] = [];
   parseLines(text).forEach((line, i) => {
+    if (line.kind === "heading") return void blocks.push({ kind: "h", text: line.text });
+    if (line.kind === "divider") return void blocks.push({ kind: "hr" });
+    if (line.kind === "quote") {
+      const last = blocks.at(-1);
+      if (last?.kind === "quote") last.lines.push({ line, i });
+      else blocks.push({ kind: "quote", lines: [{ line, i }] });
+      return;
+    }
     const kind = line.kind === "bullet" ? "ul" : line.kind === "number" ? "ol" : line.kind === "check" ? "checks" : line.kind === "text" ? "p" : "gap";
     const last = blocks.at(-1);
     if (kind === "gap") {
@@ -39,6 +50,10 @@ export function RichText({ text, onToggle, className = "" }: { text: string; onT
     <div className={`space-y-1 break-words ${className}`}>
       {blocks.map((b, k) => {
         if (b.kind === "gap") return <div key={k} className="h-1" />;
+        if (b.kind === "h") return <h3 key={k} className="pt-2 text-base font-semibold text-text first:pt-0"><Inline text={b.text} /></h3>;
+        if (b.kind === "hr") return <hr key={k} className="my-2 border-border" />;
+        if (b.kind === "quote")
+          return <blockquote key={k} className="whitespace-pre-line border-l-[3px] border-border pl-3 text-muted">{b.lines.map(({ line }, j) => <Fragment key={j}>{j > 0 && "\n"}<Inline text={(line as { text: string }).text} /></Fragment>)}</blockquote>;
         if (b.kind === "p") return <p key={k} className="whitespace-pre-line">{b.lines.map(({ line }, j) => <Fragment key={j}>{j > 0 && "\n"}<Inline text={(line as { text: string }).text} /></Fragment>)}</p>;
         if (b.kind === "ul")
           return <ul key={k} className="list-disc space-y-0.5 pl-5">{b.lines.map(({ line, i }) => <li key={i}><Inline text={(line as { text: string }).text} /></li>)}</ul>;

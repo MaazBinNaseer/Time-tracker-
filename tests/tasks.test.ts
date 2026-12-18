@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { boardFor, daySummary, workTime } from "../src/lib/tasks.ts";
+import { boardFor, daySummary, taskGroups, workTime } from "../src/lib/tasks.ts";
 import type { Task, TimeEntry } from "../src/lib/types.ts";
 
 const at = (day: number, h: number) => new Date(2026, 11, day, h).toISOString(); // December 2026, local time
@@ -74,4 +74,9 @@ test("the Timesheet day summary lists finished and open tasks", () => {
     "Finished A, B and C; still on D.",
   );
   assert.equal(daySummary([{ title: "A", doneDay: "2026-12-18" }], d, ""), "Worked on A."); // done on a later day
+});
+
+test("the Timesheet row splits tasks into Done and Still on, in the order given", () => {
+  const d = "2026-12-17";
+  assert.deepEqual(taskGroups([{ title: "A.", doneDay: d }, { title: "B" }, { title: "C", doneDay: d }], d), { done: ["A", "C"], open: ["B"] });
 });

@@ -1,5 +1,5 @@
 import { addDays, dayKey, startOfDay } from "./time";
-import type { AppData, Project, Task, TimeEntry } from "./types";
+import type { AppData, Note, Project, Task, TimeEntry } from "./types";
 
 /** Two weeks of believable sample data, so the dashboard has something to show. */
 export function demoData(): AppData {
@@ -40,5 +40,15 @@ export function demoData(): AppData {
   ];
   const taskFor: Record<string, string> = { "Homepage layout": "t-home", "Fix navbar bugs": "t-nav", "Next.js course": "t-course" };
   for (const e of entries) if (taskFor[e.description]) e.taskId = taskFor[e.description];
-  return { version: 1, projects, entries, tasks, updatedAt: new Date().toISOString() };
+  // A couple of notes for the Discussion page.
+  const at = (daysAgo: number, h: number) => new Date(addDays(today, -daysAgo).getTime() + h * 3_600_000).toISOString();
+  const notes: Note[] = [
+    {
+      id: "n-review", kind: "meeting", title: "Homepage review with Acme", at: at(1, 14), projectId: "p-web", people: ["Sarah", "Mike"], pinned: true,
+      body: "# Discussed\n- Hero section looks good, keep the blue\n- Navbar needs a search button\n# Action items\n[x] Send the updated mockup\n[ ] Fix navbar on phones",
+      createdAt: at(1, 15),
+    },
+    { id: "n-ideas", kind: "scratch", title: "Ideas for the app", at: at(2, 10), projectId: "p-app", body: "Try a bottom tab bar.\n> Keep it simple - Sarah\n---\n[ ] Ask about offline mode", createdAt: at(2, 10) },
+  ];
+  return { version: 1, projects, entries, tasks, notes, updatedAt: new Date().toISOString() };
 }
