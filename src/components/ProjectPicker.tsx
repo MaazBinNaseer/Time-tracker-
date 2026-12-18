@@ -14,11 +14,14 @@ export function ProjectPicker({
   onChange,
   compact = false,
   wide = false,
+  align,
 }: {
   value: string | null;
   onChange: (id: string | null) => void;
   compact?: boolean;
   wide?: boolean; // fill the parent width (used inside forms)
+  /** Which edge the list lines up with. Default: left when wide, right otherwise (the timer bar sits on the right). */
+  align?: "left" | "right";
 }) {
   const { data, projectById, addProject } = useStore();
   const [open, setOpen] = useState(false);
@@ -69,7 +72,7 @@ export function ProjectPicker({
         )}
       </button>
       {open && (
-        <div className={`card absolute z-40 mt-2 w-72 p-2 shadow-xl ${wide ? "left-0" : "right-0"}`}>
+        <div className={`card absolute z-40 mt-2 w-72 p-2 shadow-xl ${(align ?? (wide ? "left" : "right")) === "left" ? "left-0" : "right-0"}`}>
           <input
             autoFocus
             className="input w-full"

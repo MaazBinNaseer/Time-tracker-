@@ -348,7 +348,7 @@ function NotePanel({ note, onClose }: { note: Note; onClose: () => void }) {
           </div>
           <div className={row}>
             <span className="text-muted">Project</span>
-            <div className="w-fit"><ProjectPicker value={note.projectId ?? null} onChange={(id) => set({ projectId: id })} /></div>
+            <div className="w-fit"><ProjectPicker value={note.projectId ?? null} onChange={(id) => set({ projectId: id })} align="left" /></div>
           </div>
           <div className={row}>
             <span className="text-muted">People</span>
