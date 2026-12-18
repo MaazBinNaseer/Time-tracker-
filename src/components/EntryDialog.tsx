@@ -57,7 +57,10 @@ function EntryDialog({ req, onClose }: { req: DialogRequest; onClose: () => void
   const preset = req.mode === "start" ? req.preset : undefined;
   const slot = req.mode === "add" ? req.preset : undefined; // dragged out on the calendar
 
-  const initialStart = entry ? new Date(entry.start) : slot ? slot.start : req.mode === "add" ? new Date(now.getTime() - 3_600_000) : now;
+  // Starting right after stopping: begin exactly where the last session ended, so switching tasks
+  // doesn't leave a 1-minute hole (times are kept to the minute, so 8:52:40 -> 8:52, then 8:53).
+  const justEnded = req.mode === "start" ? recentEnd(data.entries, now) : null;
+  const initialStart = entry ? new Date(entry.start) : slot ? slot.start : req.mode === "add" ? new Date(now.getTime() - 3_600_000) : justEnded ?? now;
   const initialEnd = slot ? slot.end : req.mode === "stop" || req.mode === "add" ? now : entry?.end ? new Date(entry.end) : null;
   const initialProject = entry?.projectId ?? preset?.projectId ?? null;
 
@@ -410,4 +413,16 @@ export function withTaskHeader(activity: string, oldTitle: string | undefined, n
   if (oldTitle && first === `**${oldTitle}**`) rest = activity.split("\n").slice(1).join("\n");
   else if (newTitle && first === `**${newTitle}**`) return activity; // already there
   return newTitle ? `**${newTitle}**\n${rest}` : rest;
+}
+
+/** End of the latest finished session if it ended in the last 10 minutes (same day), else null. */
+export function recentEnd(entries: TimeEntry[], now: Date, withinMs = 10 * 60_000): Date | null {
+  let best: Date | null = null;
+  for (const e of entries) {
+    if (!e.end) continue;
+    const end = new Date(e.end);
+    if (end > now || now.getTime() - end.getTime() > withinMs || end.toDateString() !== now.toDateString()) continue;
+    if (!best || end > best) best = end;
+  }
+  return best;
 }

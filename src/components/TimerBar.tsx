@@ -2,7 +2,8 @@
 
 import { toSummary } from "@/lib/richtext";
 import { useEffect, useState } from "react";
-import { AlertTriangle, Play, Square } from "lucide-react";
+import { AlertTriangle, Play, Search, Square } from "lucide-react";
+import { openSearch } from "./SearchPalette";
 import { entryDuration, formatClock, formatHM } from "@/lib/time";
 import { useEntryDialog } from "./EntryDialog";
 import { ProjectPicker } from "./ProjectPicker";
@@ -98,6 +99,7 @@ export function TimerBar() {
         >
           {running ? <Square size={16} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
         </button>
+        <button onClick={openSearch} aria-label="Search" className="btn-ghost p-2 md:hidden"><Search size={18} /></button>
         <ThemeToggle />
       </div>
       {tooLong && running && (

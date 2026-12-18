@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, CalendarDays, Clock, ListChecks, Cloud, FileText, FolderKanban, FolderOpen, HardDrive, Loader2, LogOut, Monitor, Settings } from "lucide-react";
+import { BarChart3, CalendarDays, Clock, ListChecks, Cloud, Search, FileText, FolderKanban, FolderOpen, HardDrive, Loader2, LogOut, Monitor, Settings } from "lucide-react";
 import { useStore } from "./StoreProvider";
 import { EntryDialogProvider } from "./EntryDialog";
 import { TimerBar } from "./TimerBar";
+import { openSearch, SearchPalette } from "./SearchPalette";
 
 const NAV = [
   { href: "/", label: "Timesheet", icon: Clock },
@@ -31,6 +32,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </span>
           <span className="text-lg font-semibold tracking-tight text-white">Tempo</span>
         </Link>
+        <button
+          onClick={openSearch}
+          className="mb-3 flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-sidebar-text transition hover:bg-white/10 hover:text-white"
+        >
+          <Search size={16} />
+          <span className="flex-1 text-left">Search</span>
+          <kbd className="rounded border border-white/15 px-1.5 text-[10px] font-medium opacity-80">Ctrl K</kbd>
+        </button>
         <nav className="flex flex-col gap-1">
           {NAV.map(({ href, label, icon: Icon }) => {
             const active = href === "/" ? path === "/" : path.startsWith(href);
@@ -72,6 +81,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         {ready ? (
           <EntryDialogProvider>
             <TimerBar />
+            <SearchPalette />
             <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-8 print:max-w-none print:p-0">{children}</main>
           </EntryDialogProvider>
         ) : (

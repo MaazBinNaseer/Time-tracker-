@@ -30,6 +30,12 @@ Track what you work on, per project, and see where your time went. Tempo runs as
 - **Carry-over**: unfinished tasks show up in To Do on the following days with an "Ongoing since" tag. Done tasks stay on the day you finished them.
 - Each person has their own private board.
 
+### Search
+- **Search everything you logged**: activity notes, task names, project names and codes, and types of work. Open it with the Search button in the sidebar (the magnifier at the top on a phone) or Ctrl + K.
+- Every word you type has to match, in any order and any case. Matches are highlighted, newest first.
+- **Filters**: any time, this month, last 3 months, or your own dates, and one project. The total hours of the matches show at the top.
+- Click a session to open its edit box, or a task to jump to it on the Tasks page.
+
 ### Calendar
 - **Day view**: your sessions as blocks on an hour grid; drag across an empty spot to add time (snaps to 15 minutes).
 - **Week view**: a timesheet with projects down the side and Mon–Sun across. Double-click a cell or press **Edit hours** to change the time, and see expected hours for the week.

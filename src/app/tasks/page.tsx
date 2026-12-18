@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Pencil, Play, Plus, Square, Trash2, Undo2 } from "lucide-react";
 import { useEntryDialog } from "@/components/EntryDialog";
+import { TASKS_DAY_EVENT } from "@/components/SearchPalette";
 import { ProjectPicker } from "@/components/ProjectPicker";
 import { useNow, useStore } from "@/components/StoreProvider";
 import { boardFor, workTime, type BoardItem } from "@/lib/tasks";
@@ -20,6 +21,14 @@ export default function TasksPage() {
   const now = useNow();
   const today = dayKey(now);
   const [day, setDay] = useState(today);
+  // Search can send you here for a given day (?day=YYYY-MM-DD, or an event if this page is already open).
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get("day");
+    if (fromUrl && /^\d{4}-\d{2}-\d{2}$/.test(fromUrl)) setDay(fromUrl);
+    const onDay = (e: Event) => setDay((e as CustomEvent<string>).detail);
+    window.addEventListener(TASKS_DAY_EVENT, onDay);
+    return () => window.removeEventListener(TASKS_DAY_EVENT, onDay);
+  }, []);
   const [adding, setAdding] = useState<Col | null>(null);
 
   const board = useMemo(() => boardFor(day, data.tasks ?? [], data.entries, now), [day, data.tasks, data.entries, now]);
